@@ -32,6 +32,13 @@ class _ConsultDetailScreenState extends State<ConsultDetailScreen> {
   Uint8List? _attachment;
   String _attachmentExt = 'jpg';
   bool _sending = false;
+  late Stream<List<ConsultFloor>> _floorsStream;
+
+  @override
+  void initState() {
+    super.initState();
+    _floorsStream = _service.floorsStream(widget.consultId);
+  }
 
   @override
   void dispose() {
@@ -45,15 +52,20 @@ class _ConsultDetailScreenState extends State<ConsultDetailScreen> {
   void _openProfile(String uid, String name, String photo) {
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (context) =>
-            UserProfileScreen(uid: uid, fallbackName: name, fallbackPhoto: photo),
+        builder: (context) => UserProfileScreen(
+          uid: uid,
+          fallbackName: name,
+          fallbackPhoto: photo,
+        ),
       ),
     );
   }
 
   void _openImage(String url) {
     Navigator.of(context).push(
-      MaterialPageRoute(builder: (context) => ImageViewerScreen(imageUrls: [url])),
+      MaterialPageRoute(
+        builder: (context) => ImageViewerScreen(imageUrls: [url]),
+      ),
     );
   }
 
@@ -68,7 +80,9 @@ class _ConsultDetailScreenState extends State<ConsultDetailScreen> {
       if (bytes.length > 20 * 1024 * 1024) return _message('圖片超過 20MB');
       setState(() {
         _attachment = bytes;
-        _attachmentExt = file.name.contains('.') ? file.name.split('.').last.toLowerCase() : 'jpg';
+        _attachmentExt = file.name.contains('.')
+            ? file.name.split('.').last.toLowerCase()
+            : 'jpg';
       });
     } catch (_) {
       if (mounted) _message('無法取得圖片，請確認已允許存取相簿');
@@ -77,11 +91,11 @@ class _ConsultDetailScreenState extends State<ConsultDetailScreen> {
 
   Future<void> _send() async {
     final text = _text.text.trim();
-    if (text.isEmpty && _attachment == null) return;
     if (!await ensureSignedIn(context)) {
       if (mounted) setState(() {});
       return;
     }
+    if (text.isEmpty && _attachment == null) return;
     if (!mounted) return;
     final user = AuthService().currentUser;
     if (user == null) return;
@@ -101,7 +115,12 @@ class _ConsultDetailScreenState extends State<ConsultDetailScreen> {
         uploadedPath = file.path;
         imageUrl = file.url;
       }
-      await _service.addFloor(widget.consultId, user: user, text: text, imageUrl: imageUrl);
+      await _service.addFloor(
+        widget.consultId,
+        user: user,
+        text: text,
+        imageUrl: imageUrl,
+      );
       _text.clear();
       if (mounted) {
         FocusScope.of(context).unfocus();
@@ -121,8 +140,14 @@ class _ConsultDetailScreenState extends State<ConsultDetailScreen> {
       builder: (context) => AlertDialog(
         title: Text(title),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('取消')),
-          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('確定')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('取消'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('確定'),
+          ),
         ],
       ),
     );
@@ -140,7 +165,8 @@ class _ConsultDetailScreenState extends State<ConsultDetailScreen> {
       stream: _service.stream(widget.consultId),
       builder: (context, snapshot) {
         final consult = snapshot.data;
-        final isOwner = consult != null && AuthService().currentUser?.uid == consult.userId;
+        final isOwner =
+            consult != null && AuthService().currentUser?.uid == consult.userId;
 
         return Scaffold(
           appBar: AppBar(
@@ -159,10 +185,10 @@ class _ConsultDetailScreenState extends State<ConsultDetailScreen> {
           body: snapshot.hasError
               ? const Center(child: Text('讀取失敗，請確認網路連線'))
               : consult == null
-                  ? (snapshot.connectionState == ConnectionState.waiting
-                      ? const Center(child: CircularProgressIndicator())
-                      : const Center(child: Text('這則諮詢已被刪除')))
-                  : _buildBody(consult, isOwner),
+              ? (snapshot.connectionState == ConnectionState.waiting
+                    ? const Center(child: CircularProgressIndicator())
+                    : const Center(child: Text('這則諮詢已被刪除')))
+              : _buildBody(consult, isOwner),
           bottomNavigationBar: consult == null ? null : _composer(),
         );
       },
@@ -171,7 +197,7 @@ class _ConsultDetailScreenState extends State<ConsultDetailScreen> {
 
   Widget _buildBody(Consult c, bool isOwner) {
     return StreamBuilder<List<ConsultFloor>>(
-      stream: _service.floorsStream(c.id),
+      stream: _floorsStream,
       builder: (context, snapshot) {
         final floors = snapshot.data ?? const <ConsultFloor>[];
         return ListView(
@@ -181,7 +207,9 @@ class _ConsultDetailScreenState extends State<ConsultDetailScreen> {
             GestureDetector(
               onTap: () => _openImage(c.imageUrl),
               child: Container(
-                constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.4),
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.of(context).size.height * 0.4,
+                ),
                 color: AppColors.tint,
                 width: double.infinity,
                 child: CachedNetworkImage(
@@ -189,10 +217,14 @@ class _ConsultDetailScreenState extends State<ConsultDetailScreen> {
                   fit: BoxFit.contain,
                   placeholder: (context, url) => const SizedBox(
                     height: 240,
-                    child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+                    child: Center(
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
                   ),
-                  errorWidget: (context, url, error) =>
-                      const SizedBox(height: 240, child: Center(child: Text('圖片載入失敗'))),
+                  errorWidget: (context, url, error) => const SizedBox(
+                    height: 240,
+                    child: Center(child: Text('圖片載入失敗')),
+                  ),
                 ),
               ),
             ),
@@ -205,7 +237,8 @@ class _ConsultDetailScreenState extends State<ConsultDetailScreen> {
                     children: [
                       InkWell(
                         borderRadius: BorderRadius.circular(24),
-                        onTap: () => _openProfile(c.userId, c.userName, c.userPhotoUrl),
+                        onTap: () =>
+                            _openProfile(c.userId, c.userName, c.userPhotoUrl),
                         child: UserAvatar(
                           photoUrl: c.userPhotoUrl,
                           name: c.userName,
@@ -218,10 +251,19 @@ class _ConsultDetailScreenState extends State<ConsultDetailScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(c.userName.isNotEmpty ? c.userName : '創作者',
-                                style: const TextStyle(fontWeight: FontWeight.w700)),
-                            Text(timeAgo(c.createdAt),
-                                style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+                            Text(
+                              c.userName.isNotEmpty ? c.userName : '創作者',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            Text(
+                              timeAgo(c.createdAt),
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: AppColors.muted,
+                              ),
+                            ),
                           ],
                         ),
                       ),
@@ -229,8 +271,14 @@ class _ConsultDetailScreenState extends State<ConsultDetailScreen> {
                     ],
                   ),
                   const SizedBox(height: 16),
-                  Text(c.title,
-                      style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800, height: 1.3)),
+                  Text(
+                    c.title,
+                    style: const TextStyle(
+                      fontSize: 21,
+                      fontWeight: FontWeight.w800,
+                      height: 1.3,
+                    ),
+                  ),
                   if (c.description.isNotEmpty) ...[
                     const SizedBox(height: 8),
                     Text(c.description, style: const TextStyle(height: 1.6)),
@@ -238,15 +286,44 @@ class _ConsultDetailScreenState extends State<ConsultDetailScreen> {
                   const SizedBox(height: 20),
                   const Divider(height: 1),
                   const SizedBox(height: 14),
-                  Text('回覆 ${c.floorsCount}',
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+                  Text(
+                    '回覆 ${c.floorsCount}',
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
                   const SizedBox(height: 8),
-                  if (floors.isEmpty)
+                  if (snapshot.hasError)
+                    Center(
+                      child: Column(
+                        children: [
+                          const Text(
+                            '回覆載入失敗，請確認網路連線',
+                            style: TextStyle(color: AppColors.muted),
+                          ),
+                          TextButton(
+                            onPressed: () => setState(
+                              () => _floorsStream = _service.floorsStream(c.id),
+                            ),
+                            child: const Text('重試'),
+                          ),
+                        ],
+                      ),
+                    )
+                  else if (snapshot.connectionState == ConnectionState.waiting)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 24),
+                      child: Center(child: CircularProgressIndicator()),
+                    )
+                  else if (floors.isEmpty)
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: 28),
                       child: Center(
-                        child: Text('還沒有人回覆，來蓋第一樓吧',
-                            style: TextStyle(color: AppColors.muted)),
+                        child: Text(
+                          '還沒有人回覆，來蓋第一樓吧',
+                          style: TextStyle(color: AppColors.muted),
+                        ),
                       ),
                     )
                   else
@@ -262,7 +339,8 @@ class _ConsultDetailScreenState extends State<ConsultDetailScreen> {
 
   Widget _floorCard(Consult c, ConsultFloor floor, bool isOwner) {
     final me = AuthService().currentUser?.uid;
-    final canRemove = !floor.deleted && me != null && (me == floor.userId || isOwner);
+    final canRemove =
+        !floor.deleted && me != null && (me == floor.userId || isOwner);
 
     return Container(
       margin: const EdgeInsets.symmetric(vertical: 6),
@@ -278,19 +356,35 @@ class _ConsultDetailScreenState extends State<ConsultDetailScreen> {
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 3,
+                ),
                 decoration: BoxDecoration(
                   color: AppColors.ink,
                   borderRadius: BorderRadius.circular(20),
                 ),
-                child: Text('${floor.floor} 樓',
-                    style: const TextStyle(
-                        color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
+                child: Text(
+                  '${floor.floor} 樓',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ),
               const SizedBox(width: 10),
               InkWell(
-                onTap: () => _openProfile(floor.userId, floor.userName, floor.userPhotoUrl),
-                child: UserAvatar(photoUrl: floor.userPhotoUrl, name: floor.userName, radius: 12),
+                onTap: () => _openProfile(
+                  floor.userId,
+                  floor.userName,
+                  floor.userPhotoUrl,
+                ),
+                child: UserAvatar(
+                  photoUrl: floor.userPhotoUrl,
+                  name: floor.userName,
+                  radius: 12,
+                ),
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -298,15 +392,23 @@ class _ConsultDetailScreenState extends State<ConsultDetailScreen> {
                   '${floor.userName.isNotEmpty ? floor.userName : '創作者'}  ·  ${timeAgo(floor.createdAt)}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12.5, color: AppColors.muted),
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    color: AppColors.muted,
+                  ),
                 ),
               ),
               if (floor.userId == c.userId)
                 const Padding(
                   padding: EdgeInsets.only(right: 4),
-                  child: Text('原PO',
-                      style: TextStyle(
-                          fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.vermilion)),
+                  child: Text(
+                    '原PO',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.vermilion,
+                    ),
+                  ),
                 ),
               if (canRemove)
                 TextButton(
@@ -327,7 +429,8 @@ class _ConsultDetailScreenState extends State<ConsultDetailScreen> {
           if (floor.deleted)
             const Text('此樓已刪除', style: TextStyle(color: AppColors.muted))
           else ...[
-            if (floor.text.isNotEmpty) Text(floor.text, style: const TextStyle(height: 1.55)),
+            if (floor.text.isNotEmpty)
+              Text(floor.text, style: const TextStyle(height: 1.55)),
             if (floor.imageUrl.isNotEmpty) ...[
               if (floor.text.isNotEmpty) const SizedBox(height: 10),
               GestureDetector(
@@ -380,11 +483,19 @@ class _ConsultDetailScreenState extends State<ConsultDetailScreen> {
                   children: [
                     ClipRRect(
                       borderRadius: BorderRadius.circular(10),
-                      child: Image.memory(_attachment!, width: 56, height: 56, fit: BoxFit.cover),
+                      child: Image.memory(
+                        _attachment!,
+                        width: 56,
+                        height: 56,
+                        fit: BoxFit.cover,
+                      ),
                     ),
                     const SizedBox(width: 10),
                     const Expanded(
-                      child: Text('已附上改圖', style: TextStyle(color: AppColors.muted)),
+                      child: Text(
+                        '已附上改圖',
+                        style: TextStyle(color: AppColors.muted),
+                      ),
                     ),
                     TextButton(
                       onPressed: () => setState(() => _attachment = null),
@@ -395,7 +506,15 @@ class _ConsultDetailScreenState extends State<ConsultDetailScreen> {
               ),
             Row(
               children: [
-                TextButton(onPressed: isGuest ? _send : _pickAttachment, child: const Text('附圖')),
+                TextButton(
+                  onPressed: isGuest
+                      ? () async {
+                          await ensureSignedIn(context);
+                          if (mounted) setState(() {});
+                        }
+                      : _pickAttachment,
+                  child: const Text('附圖'),
+                ),
                 Expanded(
                   child: TextField(
                     controller: _text,

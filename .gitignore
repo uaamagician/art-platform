@@ -68,6 +68,7 @@ tool/emulator/node_modules/
 tool/emulator/firestore.rules
 tool/emulator/storage.rules
 tool/emulator/*-debug.log
+functions/node_modules/
 
 # design generator
 __pycache__/

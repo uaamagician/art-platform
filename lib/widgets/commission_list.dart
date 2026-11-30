@@ -58,7 +58,8 @@ class _CommissionListState extends State<CommissionList> {
     if (created == true) {
       await _load();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('委託已發布')));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('委託已發布')));
       }
     }
   }
@@ -87,6 +88,8 @@ class _CommissionListState extends State<CommissionList> {
               child: SegmentTabs(
                 labels: const ['全部', '委託需求', '接單展示'],
                 selected: _filter,
+                backgroundColor: const Color(0xFFFFECEC),
+                selectedColor: const Color(0xFFFFA3A8),
                 onChanged: (i) => setState(() => _filter = i),
               ),
             ),
@@ -113,7 +116,10 @@ class _CommissionListState extends State<CommissionList> {
               ),
               child: const Text(
                 '發布委託',
-                style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
           ),
@@ -159,7 +165,10 @@ class _CommissionListState extends State<CommissionList> {
                 const Padding(
                   padding: EdgeInsets.only(top: 80),
                   child: Center(
-                    child: Text('目前沒有委託', style: TextStyle(color: AppColors.muted)),
+                    child: Text(
+                      '目前沒有委託',
+                      style: TextStyle(color: AppColors.muted),
+                    ),
                   ),
                 )
               else
@@ -169,7 +178,8 @@ class _CommissionListState extends State<CommissionList> {
                     onTap: () async {
                       await Navigator.of(context).push(
                         MaterialPageRoute(
-                          builder: (context) => CommissionDetailScreen(commissionId: c.id),
+                          builder: (context) =>
+                              CommissionDetailScreen(commissionId: c.id),
                         ),
                       );
                       _load();
@@ -195,7 +205,11 @@ class _CommissionListState extends State<CommissionList> {
           const Expanded(
             child: Text(
               '平台只刊登委託資訊，交易與付款請在站外自行確認。',
-              style: TextStyle(fontSize: 12.5, height: 1.4, color: Color(0xFF5C544C)),
+              style: TextStyle(
+                fontSize: 12.5,
+                height: 1.4,
+                color: Color(0xFF5C544C),
+              ),
             ),
           ),
           TextButton(
@@ -204,10 +218,16 @@ class _CommissionListState extends State<CommissionList> {
               builder: (context) => AlertDialog(
                 title: const Text('免責聲明'),
                 content: SingleChildScrollView(
-                  child: Text(commissionDisclaimer, style: const TextStyle(height: 1.6)),
+                  child: Text(
+                    commissionDisclaimer,
+                    style: const TextStyle(height: 1.6),
+                  ),
                 ),
                 actions: [
-                  TextButton(onPressed: () => Navigator.pop(context), child: const Text('知道了')),
+                  TextButton(
+                    onPressed: () => Navigator.pop(context),
+                    child: const Text('知道了'),
+                  ),
                 ],
               ),
             ),

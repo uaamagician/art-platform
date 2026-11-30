@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 
 import '../models/post.dart';
 import '../screens/post_detail_screen.dart';
@@ -15,13 +14,16 @@ class PostMasonry extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MasonryGridView.count(
+    return GridView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       padding: const EdgeInsets.all(8),
-      crossAxisCount: 2,
-      mainAxisSpacing: 8,
-      crossAxisSpacing: 8,
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        mainAxisSpacing: 8,
+        crossAxisSpacing: 8,
+        childAspectRatio: 0.68,
+      ),
       itemCount: posts.length,
       itemBuilder: (context, index) {
         final post = posts[index];
@@ -29,7 +31,9 @@ class PostMasonry extends StatelessWidget {
           post: post,
           onTap: () async {
             await Navigator.of(context).push(
-              MaterialPageRoute(builder: (context) => PostDetailScreen(post: post)),
+              MaterialPageRoute(
+                builder: (context) => PostDetailScreen(post: post),
+              ),
             );
             onChanged?.call();
           },
@@ -45,6 +49,7 @@ class PostGrid extends StatelessWidget {
   final Future<void> Function() onRefresh;
   final String emptyText;
   final ScrollController? controller;
+  final bool stylePostCards;
 
   const PostGrid({
     super.key,
@@ -52,6 +57,7 @@ class PostGrid extends StatelessWidget {
     required this.onRefresh,
     this.emptyText = '目前還沒有作品',
     this.controller,
+    this.stylePostCards = false,
   });
 
   @override
@@ -79,18 +85,23 @@ class PostGrid extends StatelessWidget {
                     ),
                   ],
                 )
-              : MasonryGridView.count(
+              : GridView.builder(
                   controller: controller,
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.all(8),
-                  crossAxisCount: 2,
-                  mainAxisSpacing: 8,
-                  crossAxisSpacing: 8,
+                  gridDelegate:
+                      const SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 2,
+                        mainAxisSpacing: 8,
+                        crossAxisSpacing: 8,
+                        childAspectRatio: 0.68,
+                      ),
                   itemCount: visible.length,
                   itemBuilder: (context, index) {
                     final post = visible[index];
                     return PostCard(
                       post: post,
+                      styleLayout: stylePostCards,
                       onTap: () async {
                         await Navigator.of(context).push(
                           MaterialPageRoute(

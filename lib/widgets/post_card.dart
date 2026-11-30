@@ -6,12 +6,22 @@ import '../models/post.dart';
 class PostCard extends StatelessWidget {
   final Post post;
   final VoidCallback? onTap;
+  final bool styleLayout;
 
-  const PostCard({super.key, required this.post, this.onTap});
+  const PostCard({
+    super.key,
+    required this.post,
+    this.onTap,
+    this.styleLayout = false,
+  });
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+
+    if (styleLayout) {
+      return _buildStyleCard(colorScheme);
+    }
 
     return Card(
       clipBehavior: Clip.antiAlias,
@@ -29,7 +39,8 @@ class PostCard extends StatelessWidget {
                   child: Row(
                     children: [
                       if (post.isNsfw) _badge('成人', Colors.red.shade400),
-                      if (post.isNsfw && post.isAiGenerated) const SizedBox(width: 4),
+                      if (post.isNsfw && post.isAiGenerated)
+                        const SizedBox(width: 4),
                       if (post.isAiGenerated) _badge('AI', Colors.blueGrey),
                     ],
                   ),
@@ -51,7 +62,10 @@ class PostCard extends StatelessWidget {
                     post.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                    ),
                   ),
                   const SizedBox(height: 8),
                   Row(
@@ -64,7 +78,9 @@ class PostCard extends StatelessWidget {
                             : null,
                         child: post.userPhotoUrl.isEmpty
                             ? Text(
-                                post.userName.isNotEmpty ? post.userName[0] : '?',
+                                post.userName.isNotEmpty
+                                    ? post.userName[0]
+                                    : '?',
                                 style: TextStyle(
                                   fontSize: 10,
                                   color: colorScheme.onPrimaryContainer,
@@ -95,7 +111,8 @@ class PostCard extends StatelessWidget {
                           ),
                           padding: EdgeInsets.zero,
                           visualDensity: VisualDensity.compact,
-                          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          materialTapTargetSize:
+                              MaterialTapTargetSize.shrinkWrap,
                         ),
                       ),
                       const SizedBox(width: 6),
@@ -114,27 +131,123 @@ class PostCard extends StatelessWidget {
     );
   }
 
+  Widget _buildStyleCard(ColorScheme colorScheme) {
+    return Card(
+      color: Colors.white,
+      elevation: 0,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Stack(
+              children: [
+                _buildCover(),
+                Positioned(
+                  top: 8,
+                  left: 8,
+                  child: Row(
+                    children: [
+                      if (post.isNsfw) _badge('成人', Colors.red.shade400),
+                      if (post.isNsfw && post.isAiGenerated)
+                        const SizedBox(width: 4),
+                      if (post.isAiGenerated) _badge('AI', Colors.blueGrey),
+                    ],
+                  ),
+                ),
+                if (post.imageUrls.length > 1)
+                  Positioned(
+                    top: 8,
+                    right: 8,
+                    child: _badge('${post.imageUrls.length} 張', Colors.black54),
+                  ),
+              ],
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          post.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 14,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Icon(Icons.favorite, size: 15, color: Colors.black87),
+                      const SizedBox(width: 4),
+                      Text(
+                        '${post.likesCount}',
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          post.userName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Color(0xFFAAA39E),
+                            fontSize: 12,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Icon(
+                        Icons.chat_bubble_outline,
+                        size: 14,
+                        color: Colors.black54,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        '${post.commentsCount}',
+                        style: const TextStyle(
+                          color: Color(0xFFAAA39E),
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildCover() {
-    final ratio = post.aspectRatio;
     final image = CachedNetworkImage(
       imageUrl: post.imageUrl,
       fit: BoxFit.cover,
       width: double.infinity,
       placeholder: (context, url) => Container(
         color: Colors.grey.shade100,
-        height: ratio == null ? 160 : null,
         alignment: Alignment.center,
         child: const CircularProgressIndicator(strokeWidth: 2),
       ),
       errorWidget: (context, url, error) => Container(
         color: Colors.grey.shade100,
-        height: ratio == null ? 160 : null,
         alignment: Alignment.center,
         child: const Text('圖片載入失敗', style: TextStyle(color: Colors.grey)),
       ),
     );
-    if (ratio == null) return image;
-    return AspectRatio(aspectRatio: ratio.clamp(0.6, 1.6).toDouble(), child: image);
+    return AspectRatio(aspectRatio: 1.2, child: image);
   }
 
   Widget _badge(String text, Color color) {

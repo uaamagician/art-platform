@@ -12,7 +12,10 @@ class ConsultService {
   DocumentReference<Map<String, dynamic>> newRef() => _col.doc();
 
   Future<List<Consult>> fetchAll({int limit = 100}) async {
-    final snap = await _col.orderBy('createdAt', descending: true).limit(limit).get();
+    final snap = await _col
+        .orderBy('createdAt', descending: true)
+        .limit(limit)
+        .get();
     return snap.docs.map(Consult.fromDoc).toList();
   }
 
@@ -78,7 +81,17 @@ class ConsultService {
       .update({'deleted': true, 'text': '', 'imageUrl': ''});
 
   Future<void> delete(Consult consult) async {
-    await _col.doc(consult.id).delete();
+    final consultRef = _col.doc(consult.id);
+    final floors = await consultRef.collection('floors').get();
+    for (var i = 0; i < floors.docs.length; i += 400) {
+      final batch = appFirestore.batch();
+      for (final floor in floors.docs.skip(i).take(400)) {
+        batch.delete(floor.reference);
+      }
+      await batch.commit();
+    }
+
+    await consultRef.delete();
     try {
       await FirebaseStorage.instance.refFromURL(consult.imageUrl).delete();
     } catch (_) {}

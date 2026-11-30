@@ -3,12 +3,13 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 
-/// Round avatar with the first letter of the name as a fallback; optional vermilion ring.
+/// Round avatar with a first-letter fallback and optional colored ring.
 class UserAvatar extends StatelessWidget {
   final String photoUrl;
   final String name;
   final double radius;
   final bool ring;
+  final Color? ringColor;
 
   const UserAvatar({
     super.key,
@@ -16,6 +17,7 @@ class UserAvatar extends StatelessWidget {
     required this.name,
     this.radius = 20,
     this.ring = false,
+    this.ringColor,
   });
 
   @override
@@ -24,8 +26,9 @@ class UserAvatar extends StatelessWidget {
     final avatar = CircleAvatar(
       radius: radius,
       backgroundColor: scheme.primaryContainer,
-      backgroundImage:
-          photoUrl.isNotEmpty ? CachedNetworkImageProvider(photoUrl) : null,
+      backgroundImage: photoUrl.isNotEmpty
+          ? CachedNetworkImageProvider(photoUrl)
+          : null,
       child: photoUrl.isEmpty
           ? Text(
               name.isNotEmpty ? name.characters.first : '?',
@@ -43,7 +46,7 @@ class UserAvatar extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         border: Border.all(
-          color: AppColors.vermilion.withValues(alpha: 0.4),
+          color: (ringColor ?? AppColors.vermilion).withValues(alpha: 0.4),
           width: radius > 30 ? 2 : 1.5,
         ),
       ),

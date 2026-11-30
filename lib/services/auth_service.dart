@@ -1,4 +1,5 @@
 import 'firestore_service.dart';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -14,24 +15,27 @@ class AuthService {
 
   Future<void> _ensureInitialized() async {
     if (!_initialized) {
-      if (kIsWeb) {
-        await _googleSignIn.initialize(
-          clientId: '把你的WebClientID貼在這裡',
-        );
-      } else {
-        await _googleSignIn.initialize();
-      }
+      await _googleSignIn.initialize();
       _initialized = true;
     }
   }
 
   Future<User?> signInWithGoogle() async {
     try {
-      await _ensureInitialized();
-      final GoogleSignInAccount googleUser = await _googleSignIn.authenticate();
-      final GoogleSignInAuthentication googleAuth = googleUser.authentication;
-      final credential = GoogleAuthProvider.credential(idToken: googleAuth.idToken);
-      final userCredential = await _auth.signInWithCredential(credential);
+      final UserCredential userCredential;
+      if (kIsWeb) {
+        userCredential = await _auth.signInWithPopup(GoogleAuthProvider());
+      } else {
+        await _ensureInitialized();
+        final GoogleSignInAccount googleUser = await _googleSignIn
+            .authenticate();
+        final GoogleSignInAuthentication googleAuth = googleUser.authentication;
+        final credential = GoogleAuthProvider.credential(
+          idToken: googleAuth.idToken,
+        );
+        userCredential = await _auth.signInWithCredential(credential);
+      }
+
       final user = userCredential.user;
       if (user != null) {
         await _createUserProfileIfNotExists(user);
@@ -59,7 +63,7 @@ class AuthService {
   }
 
   Future<void> signOut() async {
-    await _googleSignIn.signOut();
+    if (!kIsWeb) await _googleSignIn.signOut();
     await _auth.signOut();
   }
 }

@@ -55,7 +55,8 @@ class _ConsultListState extends State<ConsultList> {
     if (created == true) {
       await _load();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('諮詢已發布')));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('諮詢已發布')));
       }
     }
   }
@@ -85,7 +86,10 @@ class _ConsultListState extends State<ConsultList> {
               ),
               child: const Text(
                 '發布諮詢',
-                style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
           ),
@@ -132,13 +136,19 @@ class _ConsultListState extends State<ConsultList> {
             ),
             child: const Text(
               '在這裡發布的作品視為開放改圖：其他創作者可在下方以圖片或文字回覆（蓋樓），一起討論怎麼畫得更好。',
-              style: TextStyle(fontSize: 12.5, height: 1.5, color: Color(0xFF5C544C)),
+              style: TextStyle(
+                fontSize: 12.5,
+                height: 1.5,
+                color: Color(0xFF5C544C),
+              ),
             ),
           ),
           if (items.isEmpty)
             const Padding(
               padding: EdgeInsets.only(top: 80),
-              child: Center(child: Text('還沒有諮詢', style: TextStyle(color: AppColors.muted))),
+              child: Center(
+                child: Text('還沒有諮詢', style: TextStyle(color: AppColors.muted)),
+              ),
             )
           else
             for (final item in items) _card(item),
@@ -159,63 +169,115 @@ class _ConsultListState extends State<ConsultList> {
         borderRadius: BorderRadius.circular(20),
         onTap: () async {
           await Navigator.of(context).push(
-            MaterialPageRoute(builder: (context) => ConsultDetailScreen(consultId: item.id)),
+            MaterialPageRoute(
+              builder: (context) => ConsultDetailScreen(consultId: item.id),
+            ),
           );
           _load();
         },
         child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Row(
+          padding: const EdgeInsets.all(10),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               ClipRRect(
-                borderRadius: BorderRadius.circular(14),
-                child: CachedNetworkImage(
-                  imageUrl: item.imageUrl,
-                  width: 92,
-                  height: 92,
-                  fit: BoxFit.cover,
-                  errorWidget: (context, url, error) =>
-                      Container(width: 92, height: 92, color: AppColors.tint),
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      item.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, height: 1.3),
-                    ),
-                    if (item.description.isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        item.description,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 13, color: AppColors.muted),
+                borderRadius: BorderRadius.circular(15),
+                child: AspectRatio(
+                  aspectRatio: 1.35,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      CachedNetworkImage(
+                        imageUrl: item.imageUrl,
+                        fit: BoxFit.cover,
+                        errorWidget: (context, url, error) => Container(
+                          color: AppColors.tint,
+                          alignment: Alignment.center,
+                          child: const Icon(Icons.image_not_supported_outlined),
+                        ),
                       ),
-                    ],
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        UserAvatar(photoUrl: item.userPhotoUrl, name: item.userName, radius: 10),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            item.userName.isNotEmpty ? item.userName : '創作者',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 12.5, color: AppColors.muted),
+                      Positioned(
+                        right: 10,
+                        bottom: 10,
+                        child: Tooltip(
+                          message: '開啟圖片編輯討論',
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              shape: BoxShape.circle,
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.18),
+                                  blurRadius: 8,
+                                ),
+                              ],
+                            ),
+                            child: const Padding(
+                              padding: EdgeInsets.all(9),
+                              child: Icon(Icons.edit_outlined, size: 19),
+                            ),
                           ),
                         ),
-                        Text(
-                          '${item.floorsCount} 樓 · ${timeAgo(item.createdAt)}',
-                          style: const TextStyle(fontSize: 12, color: AppColors.muted),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 9, 4, 5),
+                child: Row(
+                  children: [
+                    UserAvatar(
+                      photoUrl: item.userPhotoUrl,
+                      name: item.userName,
+                      radius: 11,
+                    ),
+                    const SizedBox(width: 7),
+                    Expanded(
+                      child: Text(
+                        item.userName.isNotEmpty ? item.userName : '創作者',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          color: AppColors.muted,
                         ),
-                      ],
+                      ),
+                    ),
+                    Text(
+                      timeAgo(item.createdAt),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.muted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 0, 4, 5),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        item.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          height: 1.25,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      '${item.floorsCount} 樓',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.muted,
+                      ),
                     ),
                   ],
                 ),

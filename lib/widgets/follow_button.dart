@@ -9,8 +9,9 @@ import 'auth_guard.dart';
 /// Follow / unfollow pill. Hidden on your own posts. Asks guests to sign in first.
 class FollowButton extends StatefulWidget {
   final String targetUid;
+  final Color? primaryColor;
 
-  const FollowButton({super.key, required this.targetUid});
+  const FollowButton({super.key, required this.targetUid, this.primaryColor});
 
   @override
   State<FollowButton> createState() => _FollowButtonState();
@@ -31,9 +32,8 @@ class _FollowButtonState extends State<FollowButton> {
       await FollowService().setFollowing(me, widget.targetUid, !following);
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('操作失敗，請稍後再試')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('操作失敗，請稍後再試')));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -74,7 +74,11 @@ class _FollowButtonState extends State<FollowButton> {
                   minimumSize: size,
                   padding: padding,
                   shape: shape,
-                  textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                  backgroundColor: widget.primaryColor,
+                  textStyle: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
                 child: const Text('追蹤'),
               );

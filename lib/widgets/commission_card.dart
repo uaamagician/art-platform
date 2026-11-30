@@ -1,4 +1,3 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../models/commission.dart';
@@ -11,7 +10,11 @@ class CommissionCard extends StatelessWidget {
   final Commission commission;
   final VoidCallback onTap;
 
-  const CommissionCard({super.key, required this.commission, required this.onTap});
+  const CommissionCard({
+    super.key,
+    required this.commission,
+    required this.onTap,
+  });
 
   static const _offerGreen = Color(0xFF3F7D5B);
 
@@ -41,90 +44,107 @@ class CommissionCard extends StatelessWidget {
                 Row(
                   children: [
                     _badge(c.type.label, typeColor),
-                    if (!c.isOpen) ...[const SizedBox(width: 6), _badge('已結案', AppColors.muted)],
-                    if (c.isOpen && c.expired) ...[const SizedBox(width: 6), _badge('已過期', AppColors.muted)],
-                    if (c.isNsfw) ...[const SizedBox(width: 6), _badge('成人', Colors.red.shade400)],
+                    if (!c.isOpen) ...[
+                      const SizedBox(width: 6),
+                      _badge('已結案', AppColors.muted),
+                    ],
+                    if (c.isOpen && c.expired) ...[
+                      const SizedBox(width: 6),
+                      _badge('已過期', AppColors.muted),
+                    ],
+                    if (c.isNsfw) ...[
+                      const SizedBox(width: 6),
+                      _badge('成人', Colors.red.shade400),
+                    ],
                     const Spacer(),
-                    Text(timeAgo(c.createdAt),
-                        style: const TextStyle(fontSize: 12, color: AppColors.muted)),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            c.title,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, height: 1.3),
-                          ),
-                          if (c.description.isNotEmpty) ...[
-                            const SizedBox(height: 6),
-                            Text(
-                              c.description,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 14, height: 1.45, color: Color(0xFF5C544C)),
-                            ),
-                          ],
-                        ],
+                    Text(
+                      timeAgo(c.createdAt),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.muted,
                       ),
                     ),
-                    if (c.imageUrls.isNotEmpty) ...[
-                      const SizedBox(width: 12),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
-                        child: CachedNetworkImage(
-                          imageUrl: c.imageUrls.first,
-                          width: 72,
-                          height: 72,
-                          fit: BoxFit.cover,
-                          errorWidget: (context, url, error) =>
-                              Container(width: 72, height: 72, color: AppColors.tint),
-                        ),
-                      ),
-                    ],
                   ],
                 ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 14,
-                  runSpacing: 4,
-                  children: [
-                    if (c.budgetText.isNotEmpty) _info('預算', c.budgetText),
-                    if (c.deadline != null) _info(isRequest ? '期限' : '可接單至', formatDate(c.deadline!)),
-                    if (c.category.isNotEmpty) _info('分類', c.category),
-                  ],
+                const SizedBox(height: 8),
+                Text(
+                  c.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
+                if (c.description.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    c.description,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.muted,
+                    ),
+                  ),
+                ],
                 if (c.tags.isNotEmpty) ...[
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 6),
                   Text(
                     c.tags.map((t) => '#$t').join('  '),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.vermilion,
+                      color: typeColor,
                     ),
                   ),
                 ],
-                const SizedBox(height: 12),
+                const SizedBox(height: 10),
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    UserAvatar(photoUrl: c.userPhotoUrl, name: c.userName, radius: 11),
+                    Expanded(
+                      flex: 4,
+                      child: Row(
+                        children: [
+                          UserAvatar(
+                            photoUrl: c.userPhotoUrl,
+                            name: c.userName,
+                            radius: 10,
+                            ring: true,
+                            ringColor: typeColor,
+                          ),
+                          const SizedBox(width: 5),
+                          Expanded(
+                            child: Text(
+                              c.userName.isNotEmpty ? c.userName : '創作者',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 12,
+                                color: AppColors.muted,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                     const SizedBox(width: 8),
                     Expanded(
-                      child: Text(
-                        c.userName.isNotEmpty ? c.userName : '創作者',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 13, color: AppColors.muted),
+                      flex: 3,
+                      child: _info(
+                        '預算',
+                        c.budgetText.isNotEmpty ? c.budgetText : '—',
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      flex: 4,
+                      child: _info(
+                        isRequest ? '期限' : '可接單至',
+                        c.deadline == null ? '—' : formatDate(c.deadline!),
                       ),
                     ),
                   ],
@@ -138,24 +158,34 @@ class CommissionCard extends StatelessWidget {
   }
 
   Widget _badge(String text, Color color) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Text(
-          text,
-          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: color),
-        ),
-      );
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+    decoration: BoxDecoration(
+      color: color.withValues(alpha: 0.12),
+      borderRadius: BorderRadius.circular(20),
+    ),
+    child: Text(
+      text,
+      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: color),
+    ),
+  );
 
-  Widget _info(String label, String value) => Text.rich(
-        TextSpan(
-          children: [
-            TextSpan(text: '$label  ', style: const TextStyle(color: AppColors.muted)),
-            TextSpan(text: value, style: const TextStyle(fontWeight: FontWeight.w600)),
-          ],
-        ),
-        style: const TextStyle(fontSize: 13),
-      );
+  Widget _info(String label, String value) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(fontSize: 10, color: AppColors.muted),
+      ),
+      const SizedBox(height: 2),
+      Text(
+        value,
+        maxLines: 1,
+        softWrap: false,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
+      ),
+    ],
+  );
 }

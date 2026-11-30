@@ -153,7 +153,22 @@ Google 登入會檢查你電腦上簽章憑證的指紋（SHA-1），**每台電
 firebase deploy --only firestore:rules,storage --project art-platform-a2f95
 ```
 
+探索頁的熱門標籤目前依最近 500 篇作品各自使用標籤的篇數，加上既有 `searchCount` 排序，顯示前三名；不再依賴 `usageCount`，因此舊作品也會納入近期統計。這是 App 端唯讀即時計算，不會回填或修改 Firestore。`searchCount` 由登入使用者搜尋 `#標籤` 時累加，同一使用者對同一標籤每天最多計一次；訪客搜尋不會計入。搜尋統計由 `recordTagSearch` Cloud Function 寫入，App 端不能直接修改。
+
+本機驗證熱門標籤 Function（不會寫入線上資料庫）：
+
+```powershell
+firebase emulators:exec --config firebase.json --only auth,firestore,functions --project demo-art-platform "node functions/emulator.test.js"
+```
+
+要讓線上搜尋統計生效，需部署 Function；Rules 也需部署，才能禁止 App 偽造搜尋次數：
+
+```powershell
+firebase deploy --only functions:recordTagSearch,firestore:rules --project art-platform-a2f95
+```
+
+部署 Cloud Functions 可能需要 Firebase Blaze 方案。部署前請先檢查 `firestore.rules` 的所有待部署變更。
+
 ## 想在自己電腦上測試又不想弄髒共用資料庫
 
 專案有 `integration_test/app_flow_test.dart`，可以接本機的 Firebase 模擬器（Android 模擬器上跑）。需要先裝 Java 和 Firebase CLI，再啟動模擬器並塞測試資料。不會用也沒關係，直接用共用資料庫測試就行。
-

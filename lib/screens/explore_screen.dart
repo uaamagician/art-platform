@@ -43,75 +43,185 @@ class _ExploreScreenState extends State<ExploreScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('探索')),
-      body: Column(
+      body: Container(
+        color: const Color(0xFFFFF0F0),
+        child: SafeArea(
+          child: Column(
+            children: [
+              _buildHero(),
+              _buildTrendingTags(),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+                child: SegmentTabs(
+                  labels: _tabs,
+                  selected: _tab,
+                  backgroundColor: const Color(0xFFFFDCDD),
+                  selectedColor: const Color(0xFFFFA3A8),
+                  selectedTextColor: AppColors.ink,
+                  unselectedTextColor: const Color(0xFF665B5B),
+                  onChanged: (i) => setState(() {
+                    _tab = i;
+                    _visited.add(i);
+                  }),
+                ),
+              ),
+              Expanded(
+                child: IndexedStack(
+                  index: _tab,
+                  children: [
+                    _visited.contains(0)
+                        ? const _CategoryGrid()
+                        : const SizedBox.shrink(),
+                    _visited.contains(1)
+                        ? const CreatorDirectory()
+                        : const SizedBox.shrink(),
+                    _visited.contains(2)
+                        ? const CommissionList()
+                        : const SizedBox.shrink(),
+                    _visited.contains(3)
+                        ? const ConsultList()
+                        : const SizedBox.shrink(),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHero() {
+    return SizedBox(
+      height: 128,
+      child: Stack(
+        fit: StackFit.expand,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  Color(0xFFF9B48C),
+                  Color(0xFFF9D1C9),
+                  Color(0xFFB9DDF0),
+                  Color(0xFFE5C8D9),
+                ],
+              ),
+            ),
+          ),
+          Positioned(
+            top: -34,
+            right: -14,
+            child: _paintBlob(const Color(0x66A8D9EE), 150),
+          ),
+          Positioned(
+            top: 26,
+            left: 90,
+            child: _paintBlob(const Color(0x55FFF2B0), 110),
+          ),
+          Positioned(
+            top: 7,
+            left: 18,
+            child: Text(
+              'Artisica',
+              style: TextStyle(
+                color: AppColors.ink,
+                fontFamily: 'serif',
+                fontSize: 38,
+                letterSpacing: 1.4,
+                shadows: [
+                  Shadow(
+                    color: Colors.white.withValues(alpha: 0.45),
+                    blurRadius: 12,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Positioned(
+            left: 14,
+            right: 14,
+            bottom: 8,
             child: TextField(
               controller: _search,
               textInputAction: TextInputAction.search,
-              decoration: const InputDecoration(
-                hintText: '搜尋標題、創作者、#標籤',
+              decoration: InputDecoration(
+                hintText: '搜尋作品、創作者、#標籤',
                 isDense: true,
+                prefixIcon: const Icon(Icons.search, size: 21),
+                filled: true,
+                fillColor: Colors.white,
+                contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(24),
+                  borderSide: BorderSide.none,
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(24),
+                  borderSide: BorderSide.none,
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(24),
+                  borderSide: const BorderSide(color: Color(0xFFFFA3A8)),
+                ),
               ),
               onSubmitted: _openSearch,
             ),
           ),
-          FutureBuilder<List<String>>(
-            future: _trending,
-            builder: (context, snapshot) {
-              final tags = snapshot.data ?? const <String>[];
-              if (tags.isEmpty) return const SizedBox.shrink();
-              return SizedBox(
-                height: 40,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  itemCount: tags.length + 1,
-                  separatorBuilder: (context, index) => const SizedBox(width: 8),
-                  itemBuilder: (context, i) {
-                    if (i == 0) {
-                      return const Center(
-                        child: Text('熱門',
-                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
-                      );
-                    }
-                    final tag = tags[i - 1];
-                    return ActionChip(
-                      label: Text('#$tag'),
-                      visualDensity: VisualDensity.compact,
-                      onPressed: () => _openSearch('#$tag'),
-                    );
-                  },
+        ],
+      ),
+    );
+  }
+
+  Widget _paintBlob(Color color, double size) => Container(
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      color: color,
+      shape: BoxShape.circle,
+      boxShadow: [BoxShadow(color: color, blurRadius: 30, spreadRadius: 8)],
+    ),
+  );
+  Widget _buildTrendingTags() {
+    return FutureBuilder<List<String>>(
+      future: _trending,
+      builder: (context, snapshot) {
+        final tags = snapshot.data ?? const <String>[];
+        if (tags.isEmpty) return const SizedBox(height: 42);
+        return SizedBox(
+          height: 42,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+            itemCount: tags.length + 1,
+            separatorBuilder: (context, index) => const SizedBox(width: 8),
+            itemBuilder: (context, i) {
+              if (i == 0) {
+                return const Center(
+                  child: Text(
+                    '熱門',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+                  ),
+                );
+              }
+              final tag = tags[i - 1];
+              return ActionChip(
+                avatar: const Icon(
+                  Icons.tag,
+                  size: 15,
+                  color: Color(0xFF5867E8),
                 ),
+                label: Text(tag),
+                backgroundColor: Colors.white,
+                visualDensity: VisualDensity.compact,
+                onPressed: () => _openSearch('#$tag'),
               );
             },
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
-            child: SegmentTabs(
-              labels: _tabs,
-              selected: _tab,
-              onChanged: (i) => setState(() {
-                _tab = i;
-                _visited.add(i);
-              }),
-            ),
-          ),
-          Expanded(
-            child: IndexedStack(
-              index: _tab,
-              children: [
-                _visited.contains(0) ? const _CategoryGrid() : const SizedBox.shrink(),
-                _visited.contains(1) ? const CreatorDirectory() : const SizedBox.shrink(),
-                _visited.contains(2) ? const CommissionList() : const SizedBox.shrink(),
-                _visited.contains(3) ? const ConsultList() : const SizedBox.shrink(),
-              ],
-            ),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
@@ -156,7 +266,9 @@ class _CategoryGridState extends State<_CategoryGrid> {
             ),
           );
         }
-        if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+        if (!snapshot.hasData) {
+          return const Center(child: CircularProgressIndicator());
+        }
         final names = snapshot.data!;
         if (names.isEmpty) return const Center(child: Text('尚未設定分類'));
 
@@ -177,7 +289,9 @@ class _CategoryGridState extends State<_CategoryGrid> {
               clipBehavior: Clip.antiAlias,
               child: InkWell(
                 onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (context) => CategoryPostsScreen(category: name)),
+                  MaterialPageRoute(
+                    builder: (context) => CategoryPostsScreen(category: name),
+                  ),
                 ),
                 child: Stack(
                   children: [

@@ -31,13 +31,28 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
   void initState() {
     super.initState();
     _load();
+    _recordTagSearch();
+  }
+
+  Future<void> _recordTagSearch() async {
+    if (!_isHashtag) return;
+    try {
+      await PostService().recordTagSearch(widget.query);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('搜尋統計暫時無法更新，作品搜尋不受影響')));
+    }
   }
 
   Future<void> _load() async {
     try {
       final results = await Future.wait([
         PostService().search(widget.query),
-        if (!_isHashtag) ProfileService().searchByName(widget.query) else Future.value(<UserProfile>[]),
+        if (!_isHashtag)
+          ProfileService().searchByName(widget.query)
+        else
+          Future.value(<UserProfile>[]),
       ]);
       if (!mounted) return;
       setState(() {
@@ -56,6 +71,7 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: const Color(0xFFFFF0F0),
       appBar: AppBar(title: Text(widget.query)),
       body: _buildBody(),
     );
@@ -89,7 +105,9 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
       child: ListenableBuilder(
         listenable: ContentFilterService.instance,
         builder: (context, _) {
-          final visible = posts.where(ContentFilterService.instance.allows).toList();
+          final visible = posts
+              .where(ContentFilterService.instance.allows)
+              .toList();
           final hidden = posts.length - visible.length;
 
           return ListView(
@@ -99,16 +117,30 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
               if (_creators.isNotEmpty) ...[
                 const Padding(
                   padding: EdgeInsets.fromLTRB(20, 8, 20, 4),
-                  child: Text('創作者', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+                  child: Text(
+                    '創作者',
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                  ),
                 ),
                 for (final p in _creators)
                   ListTile(
                     contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-                    leading: UserAvatar(photoUrl: p.photoUrl, name: p.nameOrDefault, radius: 22),
-                    title: Text(p.nameOrDefault, style: const TextStyle(fontWeight: FontWeight.w700)),
+                    leading: UserAvatar(
+                      photoUrl: p.photoUrl,
+                      name: p.nameOrDefault,
+                      radius: 22,
+                    ),
+                    title: Text(
+                      p.nameOrDefault,
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
                     subtitle: p.bio.isEmpty
                         ? null
-                        : Text(p.bio, maxLines: 1, overflow: TextOverflow.ellipsis),
+                        : Text(
+                            p.bio,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                     trailing: FollowButton(targetUid: p.uid),
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute(
@@ -125,7 +157,10 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
               ],
               const Padding(
                 padding: EdgeInsets.fromLTRB(20, 4, 20, 0),
-                child: Text('作品', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+                child: Text(
+                  '作品',
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+                ),
               ),
               if (visible.isEmpty)
                 Padding(

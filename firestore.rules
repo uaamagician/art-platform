@@ -27,6 +27,10 @@ service cloud.firestore {
       match /liked/{postId} {
         allow read, write: if isUser(userId);
       }
+
+      match /tagSearchCounts/{tagId} {
+        allow read, write: if false;
+      }
     }
 
     // profiles/{uid} is the public face of a user: name, photo, bio and activity counters.
@@ -55,7 +59,23 @@ service cloud.firestore {
 
     match /tags/{tagId} {
       allow read: if true;
-      allow write: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['name', 'usageCount', 'type'])
+        && request.resource.data.name is string
+        && (!('usageCount' in request.resource.data)
+          || (request.resource.data.usageCount is number
+            && request.resource.data.usageCount in [0, 1]))
+        && (!('type' in request.resource.data)
+          || request.resource.data.type is string);
+      allow update: if signedIn()
+        && changedKeys().hasOnly(['name', 'usageCount', 'type'])
+        && request.resource.data.name is string
+        && request.resource.data.usageCount is number
+        && (!changedKeys().hasAny(['usageCount'])
+          || request.resource.data.usageCount
+            == resource.data.get('usageCount', 0) + 1)
+        && (!('type' in request.resource.data)
+          || request.resource.data.type is string);
     }
 
     // ---- Posts ------------------------------------------------------------
@@ -197,11 +217,13 @@ service cloud.firestore {
           && request.resource.data.text.size() <= 500
           && request.resource.data.imageUrl is string
           && (request.resource.data.text.size() > 0 || request.resource.data.imageUrl.size() > 0);
-        // A floor is blanked, never removed, so floor numbers stay stable.
         allow update: if signedIn()
           && (resource.data.userId == request.auth.uid
             || get(/databases/$(database)/documents/consults/$(consultId)).data.userId == request.auth.uid)
           && changedKeys().hasOnly(['deleted', 'text', 'imageUrl']);
+        allow delete: if signedIn()
+          && (resource.data.userId == request.auth.uid
+            || get(/databases/$(database)/documents/consults/$(consultId)).data.userId == request.auth.uid);
       }
     }
 

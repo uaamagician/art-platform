@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 
@@ -92,18 +93,50 @@ class PostService {
     return fetchByIds(snap.docs.map((d) => d.id).toList());
   }
 
-  /// The most used hashtags among recent posts.
-  Future<List<String>> trendingTags({int limit = 14}) async {
-    final posts = await fetchLatest(limit: 200);
-    final counts = <String, int>{};
-    for (final post in posts) {
-      for (final tag in post.tags) {
-        counts[tag] = (counts[tag] ?? 0) + 1;
+  /// Tags ranked by recent post use and authenticated viewer searches.
+  Future<List<String>> trendingTags({int limit = 3}) async {
+    if (limit <= 0) return [];
+    final snapshots = await Future.wait([
+      _posts.orderBy('createdAt', descending: true).limit(500).get(),
+      appFirestore.collection('tags').get(),
+    ]);
+    final recentPosts = snapshots[0];
+    final tagDocuments = snapshots[1];
+    final scores = <String, int>{};
+    for (final post in recentPosts.docs) {
+      final tags = post.data()['tags'];
+      if (tags is! List) continue;
+      for (final tag in tags.whereType<String>().toSet()) {
+        if (tag.isNotEmpty) scores[tag] = (scores[tag] ?? 0) + 1;
       }
     }
-    final sorted = counts.entries.toList()
-      ..sort((a, b) => b.value.compareTo(a.value));
-    return sorted.take(limit).map((e) => e.key).toList();
+    for (final document in tagDocuments.docs) {
+      final data = document.data();
+      final name = data['name'];
+      if (name is! String || name.isEmpty) continue;
+      final searchCount = (data['searchCount'] as num?)?.toInt() ?? 0;
+      if (searchCount > 0) {
+        scores[name] = (scores[name] ?? 0) + searchCount;
+      }
+    }
+
+    final sorted = scores.entries.toList()
+      ..sort((a, b) {
+        final byScore = b.value.compareTo(a.value);
+        return byScore != 0 ? byScore : a.key.compareTo(b.key);
+      });
+    return sorted.take(limit).map((entry) => entry.key).toList();
+  }
+
+  Future<void> recordTagSearch(String query) async {
+    final raw = query.trim();
+    if (!RegExp(r'^[#＃]').hasMatch(raw)) return;
+    final tag = normalizeTag(raw);
+    if (tag.isEmpty || FirebaseAuth.instance.currentUser == null) return;
+
+    final callable = FirebaseFunctions.instanceFor(region: 'us-central1')
+        .httpsCallable('recordTagSearch');
+    await callable.call({'tag': tag});
   }
 
   Future<List<Post>> search(String query) async {

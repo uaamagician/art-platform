@@ -43,6 +43,9 @@ async function seed() {
     // legacy post written by the very first app version: no counters at all
     await setDoc(doc(db, 'posts/legacy'), { userId: 'alice', title: 'old', imageUrl: 'u' });
     await setDoc(doc(db, 'categories/c1'), { name: 'x', order: 0 });
+    await setDoc(doc(db, 'tags/光影'), {
+      name: '光影', usageCount: 2, searchCount: 3, type: 'medium',
+    });
     await setDoc(doc(db, 'commissions/c1'), {
       userId: 'alice', type: 'request', title: 'Need a logo', description: '', contact: 'line:alice',
       isNsfw: false, status: 'open', reportCount: 0,
@@ -198,6 +201,9 @@ await check('owner can toggle content filter', () => assertSucceeds(setDoc(doc(a
 await check('user can bookmark', () => assertSucceeds(setDoc(doc(bob(), 'users/bob/bookmarks/p1'), { postId: 'p1', createdAt: serverTimestamp() })));
 await check('nobody else can read bob\'s bookmarks', () => assertFails(getDoc(doc(alice(), 'users/bob/bookmarks/p1'))));
 await check('signed-in user can bump tag usage', () => assertSucceeds(setDoc(doc(bob(), 'tags/光影'), { name: '光影', usageCount: increment(1), type: 'custom' }, { merge: true })));
+await check('client cannot alter tag search count', () => assertFails(updateDoc(doc(bob(), 'tags/光影'), { searchCount: increment(1) })));
+await check('client cannot create tags with search counts', () => assertFails(setDoc(doc(bob(), 'tags/forged'), { name: 'forged', usageCount: 1, searchCount: 100 })));
+await check('users cannot write tag search limits', () => assertFails(setDoc(doc(alice(), 'users/alice/tagSearchCounts/光影'), { lastCountedDate: '2026-12-01' })));
 await check('guest cannot write tags', () => assertFails(setDoc(doc(guest(), 'tags/x'), { name: 'x' })));
 
 console.log('\n== Full publish batch ==');

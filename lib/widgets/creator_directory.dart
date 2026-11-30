@@ -62,7 +62,9 @@ class _CreatorDirectoryState extends State<CreatorDirectory> {
       );
     }
     final creators = _creators;
-    if (creators == null) return const Center(child: CircularProgressIndicator());
+    if (creators == null) {
+      return const Center(child: CircularProgressIndicator());
+    }
 
     return RefreshIndicator(
       color: AppColors.vermilion,
@@ -72,34 +74,86 @@ class _CreatorDirectoryState extends State<CreatorDirectory> {
               physics: const AlwaysScrollableScrollPhysics(),
               children: const [
                 SizedBox(height: 120),
-                Center(child: Text('還沒有創作者', style: TextStyle(color: AppColors.muted))),
+                Center(
+                  child: Text(
+                    '還沒有創作者',
+                    style: TextStyle(color: AppColors.muted),
+                  ),
+                ),
               ],
             )
           : ListView.separated(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(0, 4, 0, 24),
+              padding: const EdgeInsets.fromLTRB(14, 8, 14, 24),
               itemCount: creators.length,
-              separatorBuilder: (context, index) =>
-                  const Divider(height: 1, indent: 76, color: AppColors.line),
+              separatorBuilder: (context, index) => const SizedBox(height: 8),
               itemBuilder: (context, index) {
                 final p = creators[index];
-                return ListTile(
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                  leading: UserAvatar(photoUrl: p.photoUrl, name: p.nameOrDefault, radius: 24),
-                  title: Text(p.nameOrDefault, style: const TextStyle(fontWeight: FontWeight.w700)),
-                  subtitle: Text(
-                    p.bio.isNotEmpty ? p.bio : '${p.postCount} 件作品',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  trailing: FollowButton(targetUid: p.uid),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (context) => UserProfileScreen(
-                        uid: p.uid,
-                        fallbackName: p.displayName,
-                        fallbackPhoto: p.photoUrl,
-                        fallbackBio: p.bio,
+                return Material(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(22),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(22),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (context) => UserProfileScreen(
+                          uid: p.uid,
+                          fallbackName: p.displayName,
+                          fallbackPhoto: p.photoUrl,
+                          fallbackBio: p.bio,
+                        ),
+                      ),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      child: Row(
+                        children: [
+                          UserAvatar(
+                            photoUrl: p.photoUrl,
+                            name: p.nameOrDefault,
+                            radius: 25,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  p.nameOrDefault,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                const SizedBox(height: 5),
+                                Wrap(
+                                  spacing: 10,
+                                  children: [
+                                    _stat(
+                                      Icons.people_alt_outlined,
+                                      p.postCount,
+                                    ),
+                                    _stat(Icons.favorite, p.likedCount),
+                                    _stat(
+                                      Icons.chat_bubble_outline,
+                                      p.commentCount,
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          FollowButton(
+                            targetUid: p.uid,
+                            primaryColor: const Color(0xFF5867E8),
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -108,4 +162,16 @@ class _CreatorDirectoryState extends State<CreatorDirectory> {
             ),
     );
   }
+
+  Widget _stat(IconData icon, int count) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Icon(icon, size: 13, color: AppColors.muted),
+      const SizedBox(width: 3),
+      Text(
+        '$count',
+        style: const TextStyle(fontSize: 11, color: AppColors.muted),
+      ),
+    ],
+  );
 }

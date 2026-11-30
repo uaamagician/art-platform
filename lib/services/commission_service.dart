@@ -25,11 +25,12 @@ class CommissionService {
   }
 
   Future<List<Commission>> fetchByUser(String uid) async {
-    final snap = await _col.where('userId', isEqualTo: uid).limit(100).get();
-    final list = snap.docs.map(Commission.fromDoc).toList()
-      ..sort((a, b) => (b.createdAt?.millisecondsSinceEpoch ?? 0)
-          .compareTo(a.createdAt?.millisecondsSinceEpoch ?? 0));
-    return list;
+    final snap = await _col
+        .where('userId', isEqualTo: uid)
+        .orderBy('createdAt', descending: true)
+        .limit(100)
+        .get();
+    return snap.docs.map(Commission.fromDoc).toList();
   }
 
   Stream<Commission?> stream(String id) =>
