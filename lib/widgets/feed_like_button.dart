@@ -8,12 +8,13 @@ import '../services/post_service.dart';
 import '../theme/app_theme.dart';
 import 'auth_guard.dart';
 
-/// Like pill for feed cards. The liked state comes from the shared [UserStores.liked];
+/// Like button for feed cards. The liked state comes from the shared [UserStores.liked];
 /// taps update it instantly and are rolled back if the write fails.
 class FeedLikeButton extends StatefulWidget {
   final Post post;
+  final bool compact;
 
-  const FeedLikeButton({super.key, required this.post});
+  const FeedLikeButton({super.key, required this.post, this.compact = false});
 
   @override
   State<FeedLikeButton> createState() => _FeedLikeButtonState();
@@ -96,17 +97,17 @@ class _FeedLikeButtonState extends State<FeedLikeButton> {
       onTap: _tap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 160),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
-          color: liked ? AppColors.vermilion.withValues(alpha: 0.12) : AppColors.tint,
+          color: liked ? AppColors.cyanBg : Colors.transparent,
           borderRadius: BorderRadius.circular(20),
         ),
         child: Text(
           '${liked ? '已讚' : '讚'} $count',
           style: TextStyle(
-            fontSize: 13,
+            fontSize: widget.compact ? 11.5 : 13,
             fontWeight: FontWeight.w700,
-            color: liked ? AppColors.vermilion : const Color(0xFF5C544C),
+            color: liked ? AppColors.primary : AppColors.sub,
           ),
         ),
       ),

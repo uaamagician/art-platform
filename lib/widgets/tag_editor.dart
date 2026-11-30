@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_theme.dart';
 import '../utils/tag_utils.dart';
 
 /// Chips for the current hashtags, a field to add more, and optional one-tap suggestions.
@@ -77,7 +78,11 @@ class _TagEditorState extends State<TagEditor> {
               for (final tag in widget.tags)
                 InputChip(
                   label: Text('#$tag'),
-                  deleteIcon: const Text('✕', style: TextStyle(fontSize: 12)),
+                  color: const WidgetStatePropertyAll(AppColors.cyanBg),
+                  side: const BorderSide(color: AppColors.primary),
+                  labelStyle: const TextStyle(color: AppColors.primary, fontSize: 13),
+                  deleteIcon: const Text('✕',
+                      style: TextStyle(fontSize: 12, color: AppColors.primary)),
                   onDeleted: () => widget.onChanged(widget.tags.where((t) => t != tag).toList()),
                 ),
             ],

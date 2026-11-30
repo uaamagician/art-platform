@@ -23,6 +23,7 @@ class ProfileScreen extends StatelessWidget {
             title: const Text('個人檔案'),
             actions: [
               TextButton(
+                style: TextButton.styleFrom(foregroundColor: AppColors.sub),
                 onPressed: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (context) => const SettingsScreen()),
                 ),
@@ -32,20 +33,17 @@ class ProfileScreen extends StatelessWidget {
           ),
           body: user == null
               ? ListView(
-                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+                  padding: EdgeInsets.fromLTRB(
+                      20, 8, 20, MediaQuery.paddingOf(context).bottom + 24),
                   children: [
                     Container(
                       padding: const EdgeInsets.all(24),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: AppColors.line),
-                      ),
+                      decoration: cardDecoration(radius: 20),
                       child: Column(
                         children: [
                           const Text(
                             '登入後即可管理你的作品與個人資訊',
-                            style: TextStyle(color: AppColors.muted),
+                            style: TextStyle(color: AppColors.sub),
                           ),
                           const SizedBox(height: 16),
                           ElevatedButton(

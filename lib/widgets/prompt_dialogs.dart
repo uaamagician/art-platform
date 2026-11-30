@@ -1,5 +1,47 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_theme.dart';
+
+/// Cancel / confirm dialog. [destructive] paints the confirm button red (delete, sign out).
+Future<bool> showConfirmDialog(
+  BuildContext context, {
+  required String title,
+  String? message,
+  String confirmLabel = '確定',
+  bool destructive = false,
+}) async {
+  final result = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(title),
+      content: message == null ? null : Text(message),
+      actions: [
+        const CancelButton(),
+        TextButton(
+          onPressed: () => Navigator.pop(context, true),
+          style: destructive ? TextButton.styleFrom(foregroundColor: AppColors.danger) : null,
+          child: Text(confirmLabel),
+        ),
+      ],
+    ),
+  );
+  return result == true;
+}
+
+/// Grey 取消 button used by every dialog.
+class CancelButton extends StatelessWidget {
+  const CancelButton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return TextButton(
+      onPressed: () => Navigator.pop(context),
+      style: TextButton.styleFrom(foregroundColor: AppColors.sub),
+      child: const Text('取消'),
+    );
+  }
+}
+
 /// Single text field dialog. The dialog owns its controller, so it is disposed only after
 /// the closing animation has finished. Returns the trimmed text, or null when cancelled.
 Future<String?> showTextPrompt(
@@ -62,7 +104,7 @@ class _TextPromptDialogState extends State<_TextPromptDialog> {
         decoration: InputDecoration(hintText: widget.hint),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('取消')),
+        const CancelButton(),
         TextButton(
           onPressed: () => Navigator.pop(context, _controller.text.trim()),
           child: Text(widget.confirmLabel),
@@ -102,9 +144,12 @@ class _CreateGroupDialogState extends State<_CreateGroupDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       title: const Text('建立群組'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
+      scrollable: true,
+      content: SizedBox(
+        width: double.maxFinite,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
           TextField(
             controller: _name,
             autofocus: true,
@@ -118,10 +163,11 @@ class _CreateGroupDialogState extends State<_CreateGroupDialog> {
             maxLength: 200,
             decoration: const InputDecoration(labelText: '簡介（選填）', alignLabelWithHint: true),
           ),
-        ],
+          ],
+        ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('取消')),
+        const CancelButton(),
         TextButton(
           onPressed: () => Navigator.pop(
             context,

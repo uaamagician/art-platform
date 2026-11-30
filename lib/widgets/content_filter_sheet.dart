@@ -6,6 +6,7 @@ void showContentFilterSheet(BuildContext context) {
   showModalBottomSheet(
     context: context,
     showDragHandle: true,
+    useRootNavigator: true,
     builder: (context) => const SafeArea(
       child: Padding(
         padding: EdgeInsets.fromLTRB(8, 0, 8, 16),

@@ -9,6 +9,7 @@ import '../services/post_service.dart';
 import '../widgets/auth_guard.dart';
 import '../widgets/content_filter_sheet.dart';
 import '../widgets/feed_skeleton.dart';
+import '../widgets/message_view.dart';
 import '../theme/app_theme.dart';
 import '../widgets/post_feed_list.dart';
 import '../widgets/seal_logo.dart';
@@ -110,10 +111,10 @@ class HomeFeedScreenState extends State<HomeFeedScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        leadingWidth: 56,
+        leadingWidth: 60,
         leading: const Padding(
           padding: EdgeInsets.only(left: 16),
-          child: Center(child: SealLogo(size: 30)),
+          child: Align(alignment: Alignment.centerLeft, child: SealLogo(size: 28)),
         ),
         title: _buildSwitcher(),
         actions: [
@@ -121,6 +122,7 @@ class HomeFeedScreenState extends State<HomeFeedScreen> {
             onPressed: () => showContentFilterSheet(context),
             child: const Text('篩選'),
           ),
+          const SizedBox(width: 4),
         ],
       ),
       body: _buildBody(),
@@ -128,20 +130,18 @@ class HomeFeedScreenState extends State<HomeFeedScreen> {
   }
 
   Widget _buildSwitcher() {
-    final colorScheme = Theme.of(context).colorScheme;
-
     Widget tab(String label, FeedMode mode) {
       final selected = widget.mode == mode;
       return GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => widget.onSwitchMode(mode),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+          padding: const EdgeInsets.symmetric(vertical: 6),
           decoration: BoxDecoration(
             border: Border(
               bottom: BorderSide(
                 width: 2,
-                color: selected ? colorScheme.primary : Colors.transparent,
+                color: selected ? AppColors.primary : Colors.transparent,
               ),
             ),
           ),
@@ -149,8 +149,8 @@ class HomeFeedScreenState extends State<HomeFeedScreen> {
             label,
             style: TextStyle(
               fontSize: 17,
-              fontWeight: selected ? FontWeight.bold : FontWeight.normal,
-              color: selected ? colorScheme.onSurface : AppColors.muted,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              color: selected ? AppColors.text : AppColors.faint,
             ),
           ),
         ),
@@ -170,26 +170,21 @@ class HomeFeedScreenState extends State<HomeFeedScreen> {
   Widget _buildBody() {
     if (_loading) return const FeedSkeleton();
     if (_error != null && _posts == null) {
-      return _MessageView(
-        text: '讀取失敗，請確認網路連線',
-        actionLabel: '重試',
-        onAction: refresh,
-      );
+      return MessageView.loadError(onRetry: refresh);
     }
 
     if (widget.mode == FeedMode.following) {
       if (FirebaseAuth.instance.currentUser == null) {
-        return _MessageView(
+        return MessageView(
           text: '登入後就能看到你追蹤的創作者的最新作品',
           actionLabel: '登入',
           onAction: () => ensureSignedIn(context),
         );
       }
       if (_followingCount == 0) {
-        return _MessageView(
-          text: '還沒有追蹤任何創作者\n到「推薦」找找喜歡的作品吧',
-          actionLabel: '去看推薦',
-          onAction: () => widget.onSwitchMode(FeedMode.recommended),
+        return const MessageView(
+          text: '還沒有追蹤任何創作者',
+          detail: '到「推薦」找找喜歡的作品吧',
         );
       }
     }
@@ -201,39 +196,6 @@ class HomeFeedScreenState extends State<HomeFeedScreen> {
       emptyText: widget.mode == FeedMode.following
           ? '追蹤的創作者還沒有新作品'
           : '目前還沒有作品',
-    );
-  }
-}
-
-class _MessageView extends StatelessWidget {
-  final String text;
-  final String actionLabel;
-  final VoidCallback onAction;
-
-  const _MessageView({
-    required this.text,
-    required this.actionLabel,
-    required this.onAction,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              text,
-              textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.grey.shade700, height: 1.5),
-            ),
-            const SizedBox(height: 16),
-            ElevatedButton(onPressed: onAction, child: Text(actionLabel)),
-          ],
-        ),
-      ),
     );
   }
 }

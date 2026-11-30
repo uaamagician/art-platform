@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 
-/// Red "seal" mark with the character 藝, used as the app's logo.
+/// Teal "seal" mark with the character 藝, used as the app's logo.
 class SealLogo extends StatelessWidget {
   final double size;
 
@@ -15,13 +15,13 @@ class SealLogo extends StatelessWidget {
       height: size,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: AppColors.vermilion,
+        color: AppColors.primary,
         borderRadius: BorderRadius.circular(size * 0.22),
       ),
       child: Text(
         '藝',
         style: TextStyle(
-          color: Colors.white,
+          color: AppColors.onPrimary,
           fontSize: size * 0.62,
           fontWeight: FontWeight.w800,
           height: 1,

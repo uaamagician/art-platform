@@ -4,6 +4,7 @@ import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 import '../models/post.dart';
 import '../screens/post_detail_screen.dart';
 import '../services/content_filter_service.dart';
+import '../theme/app_theme.dart';
 import 'post_card.dart';
 
 /// Two-column staggered grid that sizes itself to its content (for use inside another scroll view).
@@ -74,7 +75,7 @@ class PostGrid extends StatelessWidget {
                     Center(
                       child: Text(
                         hidden > 0 ? '$hidden 件作品因內容篩選被隱藏' : emptyText,
-                        style: TextStyle(color: Colors.grey.shade600),
+                        style: const TextStyle(color: AppColors.faint),
                       ),
                     ),
                   ],
@@ -82,7 +83,7 @@ class PostGrid extends StatelessWidget {
               : MasonryGridView.count(
                   controller: controller,
                   physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.all(8),
+                  padding: EdgeInsets.fromLTRB(8, 8, 8, MediaQuery.paddingOf(context).bottom + 8),
                   crossAxisCount: 2,
                   mainAxisSpacing: 8,
                   crossAxisSpacing: 8,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/post.dart';
+import 'message_view.dart';
 import 'post_grid.dart';
 
 /// Loads a list of posts once, then shows it in a [PostGrid] with pull-to-refresh.
@@ -47,21 +48,11 @@ class _PostListLoaderState extends State<PostListLoader> {
   @override
   Widget build(BuildContext context) {
     if (_error != null && _posts == null) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text('讀取失敗，請確認網路連線'),
-            const SizedBox(height: 12),
-            ElevatedButton(
-              onPressed: () {
-                setState(() => _error = null);
-                _load();
-              },
-              child: const Text('重試'),
-            ),
-          ],
-        ),
+      return MessageView.loadError(
+        onRetry: () {
+          setState(() => _error = null);
+          _load();
+        },
       );
     }
     if (_posts == null) return const Center(child: CircularProgressIndicator());

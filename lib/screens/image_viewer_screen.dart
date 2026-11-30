@@ -1,6 +1,8 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
+import '../theme/app_theme.dart';
+
 class ImageViewerScreen extends StatefulWidget {
   final List<String> imageUrls;
   final int initialIndex;
@@ -29,7 +31,7 @@ class _ImageViewerScreenState extends State<ImageViewerScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: AppColors.viewer,
       body: Stack(
         children: [
           PageView.builder(
@@ -56,14 +58,14 @@ class _ImageViewerScreenState extends State<ImageViewerScreen> {
                 children: [
                   TextButton(
                     onPressed: () => Navigator.of(context).pop(),
-                    style: TextButton.styleFrom(foregroundColor: Colors.white),
+                    style: TextButton.styleFrom(foregroundColor: AppColors.text),
                     child: const Text('關閉'),
                   ),
                   const Spacer(),
                   if (widget.imageUrls.length > 1)
                     Text(
                       '${_index + 1} / ${widget.imageUrls.length}',
-                      style: const TextStyle(color: Colors.white),
+                      style: const TextStyle(color: AppColors.text),
                     ),
                   const SizedBox(width: 12),
                 ],

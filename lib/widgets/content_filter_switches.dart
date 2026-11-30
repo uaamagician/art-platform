@@ -34,7 +34,7 @@ class ContentFilterSwitches extends StatelessWidget {
                 padding: EdgeInsets.fromLTRB(16, 4, 16, 8),
                 child: Text(
                   '登入後設定會儲存到你的帳號',
-                  style: TextStyle(color: AppColors.muted, fontSize: 12),
+                  style: TextStyle(color: AppColors.faint, fontSize: 12),
                 ),
               ),
           ],

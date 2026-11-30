@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
 
 /// Pill-shaped text tabs used for in-page switching (no swipe, so the page-level swipe keeps working).
+/// Pass -1 as [selected] for "nothing chosen yet" (the 是／否 questions).
 class SegmentTabs extends StatelessWidget {
   final List<String> labels;
   final int selected;
@@ -18,11 +19,8 @@ class SegmentTabs extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: AppColors.tint,
-        borderRadius: BorderRadius.circular(24),
-      ),
+      padding: const EdgeInsets.all(3),
+      decoration: cardDecoration(radius: 24),
       child: Row(
         children: [
           for (var i = 0; i < labels.length; i++)
@@ -32,27 +30,18 @@ class SegmentTabs extends StatelessWidget {
                 onTap: () => onChanged(i),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 180),
-                  padding: const EdgeInsets.symmetric(vertical: 9),
+                  padding: const EdgeInsets.symmetric(vertical: 8),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: i == selected ? Colors.white : Colors.transparent,
+                    color: i == selected ? AppColors.text : Colors.transparent,
                     borderRadius: BorderRadius.circular(20),
-                    boxShadow: i == selected
-                        ? [
-                            BoxShadow(
-                              color: AppColors.ink.withValues(alpha: 0.08),
-                              blurRadius: 6,
-                              offset: const Offset(0, 2),
-                            ),
-                          ]
-                        : null,
                   ),
                   child: Text(
                     labels[i],
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: i == selected ? FontWeight.w700 : FontWeight.w500,
-                      color: i == selected ? AppColors.ink : AppColors.muted,
+                      color: i == selected ? AppColors.onLight : AppColors.sub,
                     ),
                   ),
                 ),

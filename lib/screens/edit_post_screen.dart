@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/post.dart';
 import '../services/category_service.dart';
 import '../services/post_service.dart';
+import '../theme/app_theme.dart';
 import '../widgets/tag_editor.dart';
 
 /// Edit the text fields of your own post (images and safety labels stay as published).
@@ -125,7 +126,7 @@ class _EditPostScreenState extends State<EditPostScreen> {
             const SizedBox(height: 24),
             const Text(
               '圖片、成人內容與 AI 生成標籤在發布後無法修改。',
-              style: TextStyle(fontSize: 12.5, color: Color(0xFF8A8178)),
+              style: TextStyle(fontSize: 12.5, color: AppColors.faint),
             ),
           ],
         ),

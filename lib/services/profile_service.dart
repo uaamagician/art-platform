@@ -39,42 +39,6 @@ class ProfileService {
     return result;
   }
 
-  Future<List<UserProfile>> topCreators({int limit = 60}) async {
-    final snap =
-        await _profiles.orderBy('postCount', descending: true).limit(limit).get();
-    return snap.docs
-        .map(UserProfile.fromDoc)
-        .where((p) => p.postCount > 0)
-        .toList();
-  }
-
-  /// Creators whose name starts with [query] (case-sensitive prefix match).
-  Future<List<UserProfile>> searchByName(String query) async {
-    final q = query.trim();
-    if (q.isEmpty) return [];
-    final snap = await _profiles
-        .where('displayName', isGreaterThanOrEqualTo: q)
-        .where('displayName', isLessThan: '$q\uf8ff')
-        .limit(10)
-        .get();
-    return snap.docs.map(UserProfile.fromDoc).toList();
-  }
-
-  Future<UserStats> fetchStats(String uid, {UserProfile? profile}) async {
-    final results = await Future.wait([
-      appFirestore.collection('posts').where('userId', isEqualTo: uid).count().get(),
-      _profiles.doc(uid).collection('followers').count().get(),
-      _profiles.doc(uid).collection('following').count().get(),
-    ]);
-    return UserStats(
-      posts: results[0].count ?? 0,
-      followers: results[1].count ?? 0,
-      following: results[2].count ?? 0,
-      comments: profile?.commentCount ?? 0,
-      liked: profile?.likedCount ?? 0,
-    );
-  }
-
   /// Creates (or refreshes) the public profile for a signed-in user. Safe to call repeatedly.
   Future<void> ensureProfile(User user) async {
     if (!_ensured.add(user.uid)) return;

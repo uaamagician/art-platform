@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 
-import '../services/post_service.dart';
-import '../widgets/post_list_loader.dart';
+import '../widgets/coming_soon.dart';
+import '../widgets/demo_post_grid.dart';
 
+/// 分類作品頁（框架）。
+///
+/// TODO(探索)：用 PostListLoader 搭配 PostService().fetchByCategory(category)
+/// 換掉示範作品牆。
 class CategoryPostsScreen extends StatelessWidget {
   final String category;
 
@@ -12,10 +16,7 @@ class CategoryPostsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text(category)),
-      body: PostListLoader(
-        loader: () => PostService().fetchByCategory(category),
-        emptyText: '這個分類還沒有作品',
-      ),
+      body: ListView(children: const [DemoBanner(), DemoPostGrid()]),
     );
   }
 }

@@ -6,7 +6,6 @@ import 'package:firebase_storage/firebase_storage.dart';
 
 import '../models/comment.dart';
 import '../models/post.dart';
-import '../utils/tag_utils.dart';
 import 'firestore_service.dart';
 
 class FollowingFeed {
@@ -90,38 +89,6 @@ class PostService {
         .limit(100)
         .get();
     return fetchByIds(snap.docs.map((d) => d.id).toList());
-  }
-
-  /// The most used hashtags among recent posts.
-  Future<List<String>> trendingTags({int limit = 14}) async {
-    final posts = await fetchLatest(limit: 200);
-    final counts = <String, int>{};
-    for (final post in posts) {
-      for (final tag in post.tags) {
-        counts[tag] = (counts[tag] ?? 0) + 1;
-      }
-    }
-    final sorted = counts.entries.toList()
-      ..sort((a, b) => b.value.compareTo(a.value));
-    return sorted.take(limit).map((e) => e.key).toList();
-  }
-
-  Future<List<Post>> search(String query) async {
-    final raw = query.trim();
-    final q = raw.toLowerCase().replaceFirst(RegExp(r'^[#＃]+'), '');
-    if (q.isEmpty) return [];
-    if (RegExp(r'^[#＃]').hasMatch(raw)) {
-      final exact = await fetchByTag(normalizeTag(q));
-      if (exact.isNotEmpty) return exact;
-    }
-    final posts = await fetchLatest(limit: 200);
-    return posts.where((post) {
-      return post.title.toLowerCase().contains(q) ||
-          post.description.toLowerCase().contains(q) ||
-          post.userName.toLowerCase().contains(q) ||
-          post.category.toLowerCase().contains(q) ||
-          post.tags.any((tag) => tag.toLowerCase().contains(q));
-    }).toList();
   }
 
   /// Posts ranked by overlap with the user's own / liked / bookmarked hashtags,

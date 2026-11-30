@@ -2,7 +2,11 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../models/post.dart';
+import '../theme/app_theme.dart';
+import 'app_badge.dart';
+import 'user_avatar.dart';
 
+/// Grid card used by category pages, search results and profile pages.
 class PostCard extends StatelessWidget {
   final Post post;
   final VoidCallback? onTap;
@@ -11,10 +15,9 @@ class PostCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-
-    return Card(
+    return Container(
       clipBehavior: Clip.antiAlias,
+      decoration: cardDecoration(radius: 16),
       child: InkWell(
         onTap: onTap,
         child: Column(
@@ -28,9 +31,10 @@ class PostCard extends StatelessWidget {
                   left: 8,
                   child: Row(
                     children: [
-                      if (post.isNsfw) _badge('成人', Colors.red.shade400),
+                      if (post.isNsfw)
+                        ImageTag('成人', color: AppColors.danger.withValues(alpha: 0.85)),
                       if (post.isNsfw && post.isAiGenerated) const SizedBox(width: 4),
-                      if (post.isAiGenerated) _badge('AI', Colors.blueGrey),
+                      if (post.isAiGenerated) const ImageTag('AI'),
                     ],
                   ),
                 ),
@@ -38,7 +42,7 @@ class PostCard extends StatelessWidget {
                   Positioned(
                     top: 8,
                     right: 8,
-                    child: _badge('${post.imageUrls.length} 張', Colors.black54),
+                    child: ImageTag('${post.imageUrls.length} 張'),
                   ),
               ],
             ),
@@ -51,58 +55,22 @@ class PostCard extends StatelessWidget {
                     post.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
                   ),
                   const SizedBox(height: 8),
                   Row(
                     children: [
-                      CircleAvatar(
-                        radius: 10,
-                        backgroundColor: colorScheme.primaryContainer,
-                        backgroundImage: post.userPhotoUrl.isNotEmpty
-                            ? CachedNetworkImageProvider(post.userPhotoUrl)
-                            : null,
-                        child: post.userPhotoUrl.isEmpty
-                            ? Text(
-                                post.userName.isNotEmpty ? post.userName[0] : '?',
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  color: colorScheme.onPrimaryContainer,
-                                ),
-                              )
-                            : null,
-                      ),
+                      UserAvatar(photoUrl: post.userPhotoUrl, name: post.userName, radius: 10),
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
                           post.userName,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.bodySmall,
+                          style: _meta,
                         ),
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Flexible(
-                        child: Chip(
-                          label: Text(
-                            post.category,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 11),
-                          ),
-                          padding: EdgeInsets.zero,
-                          visualDensity: VisualDensity.compact,
-                          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        '讚 ${post.likesCount}  留言 ${post.commentsCount}',
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
+                      Text('讚 ${post.likesCount}', style: _meta),
                     ],
                   ),
                 ],
@@ -114,40 +82,34 @@ class PostCard extends StatelessWidget {
     );
   }
 
+  static const _meta = TextStyle(fontSize: 12, color: AppColors.faint);
+
   Widget _buildCover() {
     final ratio = post.aspectRatio;
+    if (post.imageUrl.isEmpty) {
+      return AspectRatio(
+        aspectRatio: (ratio ?? 1).clamp(0.6, 1.6).toDouble(),
+        child: Container(color: AppColors.fill),
+      );
+    }
     final image = CachedNetworkImage(
       imageUrl: post.imageUrl,
       fit: BoxFit.cover,
       width: double.infinity,
       placeholder: (context, url) => Container(
-        color: Colors.grey.shade100,
+        color: AppColors.fill,
         height: ratio == null ? 160 : null,
         alignment: Alignment.center,
         child: const CircularProgressIndicator(strokeWidth: 2),
       ),
       errorWidget: (context, url, error) => Container(
-        color: Colors.grey.shade100,
+        color: AppColors.fill,
         height: ratio == null ? 160 : null,
         alignment: Alignment.center,
-        child: const Text('圖片載入失敗', style: TextStyle(color: Colors.grey)),
+        child: const Text('圖片載入失敗', style: TextStyle(color: AppColors.faint)),
       ),
     );
     if (ratio == null) return image;
     return AspectRatio(aspectRatio: ratio.clamp(0.6, 1.6).toDouble(), child: image);
-  }
-
-  Widget _badge(String text, Color color) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Text(
-        text,
-        style: const TextStyle(color: Colors.white, fontSize: 10),
-      ),
-    );
   }
 }

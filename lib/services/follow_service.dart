@@ -21,15 +21,6 @@ class FollowService {
     return batch.commit();
   }
 
-  Future<List<String>> followerIds(String uid) async {
-    final snap = await _profile(uid)
-        .collection('followers')
-        .orderBy('createdAt', descending: true)
-        .limit(200)
-        .get();
-    return snap.docs.map((d) => d.id).toList();
-  }
-
   Future<List<String>> followingIds(String uid) async {
     final snap = await _profile(uid)
         .collection('following')

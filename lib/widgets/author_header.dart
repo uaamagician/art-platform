@@ -61,7 +61,7 @@ class AuthorHeader extends StatelessWidget {
                             post.userBio,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 12.5, color: AppColors.muted),
+                            style: const TextStyle(fontSize: 12.5, color: AppColors.faint),
                           ),
                         ],
                       ],

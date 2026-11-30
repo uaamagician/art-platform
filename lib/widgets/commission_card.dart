@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../models/commission.dart';
 import '../theme/app_theme.dart';
 import '../utils/time_utils.dart';
+import 'app_badge.dart';
 import 'user_avatar.dart';
 
 /// List card for a commission request / offer.
@@ -13,23 +14,16 @@ class CommissionCard extends StatelessWidget {
 
   const CommissionCard({super.key, required this.commission, required this.onTap});
 
-  static const _offerGreen = Color(0xFF3F7D5B);
-
   @override
   Widget build(BuildContext context) {
     final c = commission;
     final isRequest = c.type == CommissionType.request;
-    final typeColor = isRequest ? AppColors.vermilion : _offerGreen;
 
     return Opacity(
       opacity: c.isOpen && !c.expired ? 1 : 0.62,
       child: Container(
         margin: const EdgeInsets.fromLTRB(14, 6, 14, 6),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: AppColors.line),
-        ),
+        decoration: cardDecoration(radius: 20),
         child: InkWell(
           borderRadius: BorderRadius.circular(20),
           onTap: onTap,
@@ -40,13 +34,22 @@ class CommissionCard extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    _badge(c.type.label, typeColor),
-                    if (!c.isOpen) ...[const SizedBox(width: 6), _badge('已結案', AppColors.muted)],
-                    if (c.isOpen && c.expired) ...[const SizedBox(width: 6), _badge('已過期', AppColors.muted)],
-                    if (c.isNsfw) ...[const SizedBox(width: 6), _badge('成人', Colors.red.shade400)],
+                    AppBadge(c.type.label, tone: isRequest ? BadgeTone.cyan : BadgeTone.green),
+                    if (!c.isOpen) ...const [
+                      SizedBox(width: 6),
+                      AppBadge('已結案', tone: BadgeTone.neutral),
+                    ],
+                    if (c.isOpen && c.expired) ...const [
+                      SizedBox(width: 6),
+                      AppBadge('已過期', tone: BadgeTone.neutral),
+                    ],
+                    if (c.isNsfw) ...const [
+                      SizedBox(width: 6),
+                      AppBadge('成人', tone: BadgeTone.danger),
+                    ],
                     const Spacer(),
                     Text(timeAgo(c.createdAt),
-                        style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+                        style: const TextStyle(fontSize: 12, color: AppColors.faint)),
                   ],
                 ),
                 const SizedBox(height: 12),
@@ -69,7 +72,7 @@ class CommissionCard extends StatelessWidget {
                               c.description,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontSize: 14, height: 1.45, color: Color(0xFF5C544C)),
+                              style: const TextStyle(fontSize: 14, height: 1.45, color: AppColors.sub),
                             ),
                           ],
                         ],
@@ -85,7 +88,7 @@ class CommissionCard extends StatelessWidget {
                           height: 72,
                           fit: BoxFit.cover,
                           errorWidget: (context, url, error) =>
-                              Container(width: 72, height: 72, color: AppColors.tint),
+                              Container(width: 72, height: 72, color: AppColors.fill),
                         ),
                       ),
                     ],
@@ -110,7 +113,7 @@ class CommissionCard extends StatelessWidget {
                     style: const TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.vermilion,
+                      color: AppColors.primary,
                     ),
                   ),
                 ],
@@ -124,7 +127,7 @@ class CommissionCard extends StatelessWidget {
                         c.userName.isNotEmpty ? c.userName : '創作者',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 13, color: AppColors.muted),
+                        style: const TextStyle(fontSize: 13, color: AppColors.faint),
                       ),
                     ),
                   ],
@@ -137,22 +140,10 @@ class CommissionCard extends StatelessWidget {
     );
   }
 
-  Widget _badge(String text, Color color) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Text(
-          text,
-          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: color),
-        ),
-      );
-
   Widget _info(String label, String value) => Text.rich(
         TextSpan(
           children: [
-            TextSpan(text: '$label  ', style: const TextStyle(color: AppColors.muted)),
+            TextSpan(text: '$label  ', style: const TextStyle(color: AppColors.faint)),
             TextSpan(text: value, style: const TextStyle(fontWeight: FontWeight.w600)),
           ],
         ),

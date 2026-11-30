@@ -11,9 +11,12 @@ import '../services/auth_service.dart';
 import '../services/firestore_service.dart';
 import '../services/post_service.dart';
 import '../services/storage_service.dart';
+import '../theme/app_theme.dart';
 import '../utils/tag_utils.dart';
 import '../utils/time_utils.dart';
 import '../widgets/auth_guard.dart';
+import '../widgets/dashed_tile.dart';
+import '../widgets/yes_no_selector.dart';
 
 class _PickedImage {
   final String name;
@@ -504,7 +507,14 @@ class _UploadScreenState extends State<UploadScreen> {
             _sectionTitle('標籤（$_tagCount/$_maxTags）', '可選媒材標籤，也能自訂'),
             _buildTagPicker(),
             const SizedBox(height: 24),
-            _sectionTitle('圖層檔／附件（選填）', 'PSD、CLIP、KRA、Procreate…單檔上限 100MB'),
+            _sectionTitle('圖層檔／附件（選填）', null),
+            const Padding(
+              padding: EdgeInsets.only(bottom: 10),
+              child: Text(
+                'PSD、CLIP、KRA、Procreate…單檔上限 100MB',
+                style: TextStyle(fontSize: 12, color: AppColors.faint),
+              ),
+            ),
             _buildAttachments(),
             const SizedBox(height: 24),
             _buildSafetyLabels(),
@@ -528,7 +538,7 @@ class _UploadScreenState extends State<UploadScreen> {
             Flexible(
               child: Text(
                 hint,
-                style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                style: const TextStyle(fontSize: 12, color: AppColors.faint),
               ),
             ),
           ],
@@ -549,16 +559,7 @@ class _UploadScreenState extends State<UploadScreen> {
               alignment: Alignment.topCenter,
               child: GestureDetector(
                 onTap: _showImageSourceSheet,
-                child: Container(
-                  width: 104,
-                  height: 104,
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade200,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  alignment: Alignment.center,
-                  child: const Text('新增圖片'),
-                ),
+                child: const DashedTile(size: 104, label: '新增圖片'),
               ),
             ),
         ],
@@ -592,7 +593,7 @@ class _UploadScreenState extends State<UploadScreen> {
                   errorBuilder: (context, error, stackTrace) => Container(
                     width: 104,
                     height: 104,
-                    color: Colors.grey.shade200,
+                    color: AppColors.fill,
                     alignment: Alignment.center,
                     child: Text(image.extension.toUpperCase()),
                   ),
@@ -605,14 +606,15 @@ class _UploadScreenState extends State<UploadScreen> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.primary,
-                      borderRadius: BorderRadius.circular(8),
+                      color: AppColors.primary,
+                      borderRadius: BorderRadius.circular(10),
                     ),
-                    child: Text(
+                    child: const Text(
                       '封面',
                       style: TextStyle(
                         fontSize: 10,
-                        color: Theme.of(context).colorScheme.onPrimary,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.onPrimary,
                       ),
                     ),
                   ),
@@ -620,7 +622,9 @@ class _UploadScreenState extends State<UploadScreen> {
             ],
           ),
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            // The cover only has 移除, centred under it; the others also get 設封面.
+            mainAxisAlignment:
+                index > 0 ? MainAxisAlignment.spaceBetween : MainAxisAlignment.center,
             children: [
               index > 0
                   ? TextButton(
@@ -630,7 +634,9 @@ class _UploadScreenState extends State<UploadScreen> {
                     )
                   : const SizedBox.shrink(),
               TextButton(
-                style: smallButton,
+                style: smallButton.copyWith(
+                  foregroundColor: const WidgetStatePropertyAll(AppColors.danger),
+                ),
                 onPressed: () => setState(() => _images.removeAt(index)),
                 child: const Text('移除'),
               ),
@@ -751,9 +757,9 @@ class _UploadScreenState extends State<UploadScreen> {
             margin: const EdgeInsets.only(bottom: 8),
             padding: const EdgeInsets.only(left: 12),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: AppColors.card,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.grey.shade200),
+              border: Border.all(color: AppColors.line),
             ),
             child: Row(
               children: [
@@ -768,7 +774,7 @@ class _UploadScreenState extends State<UploadScreen> {
                       ),
                       Text(
                         formatFileSize(_attachments[i].size),
-                        style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                        style: const TextStyle(fontSize: 12, color: AppColors.faint),
                       ),
                     ],
                   ),
@@ -780,9 +786,12 @@ class _UploadScreenState extends State<UploadScreen> {
               ],
             ),
           ),
-        OutlinedButton(
-          onPressed: _attachments.length >= _maxAttachments ? null : _pickAttachments,
-          child: Text('新增檔案（${_attachments.length}/$_maxAttachments）'),
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton(
+            onPressed: _attachments.length >= _maxAttachments ? null : _pickAttachments,
+            child: Text('新增檔案（${_attachments.length}/$_maxAttachments）'),
+          ),
         ),
       ],
     );
@@ -795,10 +804,10 @@ class _UploadScreenState extends State<UploadScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.card,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: showError ? Colors.red.shade400 : Colors.grey.shade300,
+          color: showError ? AppColors.danger : AppColors.line,
           width: showError ? 1.5 : 1,
         ),
       ),
@@ -811,7 +820,7 @@ class _UploadScreenState extends State<UploadScreen> {
             showError ? '兩項都需要回答才能發布' : '兩項都需要回答，讓大家自行選擇是否要看到',
             style: TextStyle(
               fontSize: 12,
-              color: showError ? Colors.red.shade600 : Colors.grey.shade600,
+              color: showError ? AppColors.danger : AppColors.faint,
             ),
           ),
           const SizedBox(height: 16),
@@ -843,23 +852,9 @@ class _UploadScreenState extends State<UploadScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-        Text(hint, style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
+        Text(hint, style: const TextStyle(fontSize: 12, color: AppColors.faint)),
         const SizedBox(height: 8),
-        SizedBox(
-          width: double.infinity,
-          child: SegmentedButton<bool>(
-            emptySelectionAllowed: true,
-            showSelectedIcon: false,
-            segments: const [
-              ButtonSegment(value: true, label: Text('是')),
-              ButtonSegment(value: false, label: Text('否')),
-            ],
-            selected: value == null ? <bool>{} : {value},
-            onSelectionChanged: (selection) {
-              if (selection.isNotEmpty) onChanged(selection.first);
-            },
-          ),
-        ),
+        YesNoSelector(value: value, onChanged: onChanged),
       ],
     );
   }

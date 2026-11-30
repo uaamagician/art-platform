@@ -38,6 +38,7 @@ class _LoginScreenState extends State<LoginScreen> {
       appBar: Navigator.of(context).canPop()
           ? AppBar(
               leading: TextButton(
+                style: TextButton.styleFrom(foregroundColor: AppColors.sub),
                 onPressed: () => Navigator.of(context).pop(false),
                 child: const Text('取消'),
               ),
@@ -66,7 +67,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 style: TextStyle(
                   fontSize: 12,
                   letterSpacing: 5,
-                  color: AppColors.muted,
+                  color: AppColors.faint,
                 ),
               ),
               const SizedBox(height: 56),
@@ -74,13 +75,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   ? const CircularProgressIndicator()
                   : ElevatedButton(
                       onPressed: _handleGoogleSignIn,
-                      style: ElevatedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 24, vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
+                      style: ElevatedButton.styleFrom(minimumSize: const Size(220, 50)),
                       child: const Text('使用 Google 登入'),
                     ),
             ],

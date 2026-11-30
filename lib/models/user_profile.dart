@@ -35,20 +35,3 @@ class UserProfile {
 
   String get nameOrDefault => displayName.isNotEmpty ? displayName : '創作者';
 }
-
-/// Numbers used for the (hidden) experience points, level and achievements.
-class UserStats {
-  final int posts;
-  final int followers;
-  final int following;
-  final int comments;
-  final int liked;
-
-  const UserStats({
-    this.posts = 0,
-    this.followers = 0,
-    this.following = 0,
-    this.comments = 0,
-    this.liked = 0,
-  });
-}

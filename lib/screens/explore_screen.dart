@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../services/category_service.dart';
-import '../services/post_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/commission_list.dart';
 import '../widgets/consult_list.dart';
 import '../widgets/creator_directory.dart';
+import '../widgets/message_view.dart';
 import '../widgets/segment_tabs.dart';
 import 'category_posts_screen.dart';
 import 'search_results_screen.dart';
@@ -20,9 +20,11 @@ class ExploreScreen extends StatefulWidget {
 class _ExploreScreenState extends State<ExploreScreen> {
   static const _tabs = ['分類', '創作者', '委託', '改圖'];
 
+  // TODO(探索)：改成依最近作品算出的熱門標籤。
+  static const _sampleTags = ['鉛筆素描', '靜物', '電繪', '角色設計'];
+
   final _search = TextEditingController();
   final _visited = <int>{0};
-  late final Future<List<String>> _trending = PostService().trendingTags();
 
   int _tab = 0;
 
@@ -51,42 +53,37 @@ class _ExploreScreenState extends State<ExploreScreen> {
             child: TextField(
               controller: _search,
               textInputAction: TextInputAction.search,
-              decoration: const InputDecoration(
-                hintText: '搜尋標題、創作者、#標籤',
-                isDense: true,
+              decoration: pillInputDecoration('搜尋標題、創作者、#標籤').copyWith(
+                enabledBorder: const FieldBorder(
+                  borderRadius: BorderRadius.all(Radius.circular(24)),
+                  borderSide: BorderSide(color: AppColors.line),
+                ),
               ),
               onSubmitted: _openSearch,
             ),
           ),
-          FutureBuilder<List<String>>(
-            future: _trending,
-            builder: (context, snapshot) {
-              final tags = snapshot.data ?? const <String>[];
-              if (tags.isEmpty) return const SizedBox.shrink();
-              return SizedBox(
-                height: 40,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  itemCount: tags.length + 1,
-                  separatorBuilder: (context, index) => const SizedBox(width: 8),
-                  itemBuilder: (context, i) {
-                    if (i == 0) {
-                      return const Center(
-                        child: Text('熱門',
-                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
-                      );
-                    }
-                    final tag = tags[i - 1];
-                    return ActionChip(
-                      label: Text('#$tag'),
-                      visualDensity: VisualDensity.compact,
-                      onPressed: () => _openSearch('#$tag'),
-                    );
-                  },
-                ),
-              );
-            },
+          SizedBox(
+            height: 40,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              itemCount: _sampleTags.length + 1,
+              separatorBuilder: (context, index) => const SizedBox(width: 8),
+              itemBuilder: (context, i) {
+                if (i == 0) {
+                  return const Center(
+                    child: Text('熱門',
+                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
+                  );
+                }
+                final tag = _sampleTags[i - 1];
+                return ActionChip(
+                  label: Text('#$tag'),
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () => _openSearch('#$tag'),
+                );
+              },
+            ),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 6, 16, 8),
@@ -124,14 +121,6 @@ class _CategoryGrid extends StatefulWidget {
 }
 
 class _CategoryGridState extends State<_CategoryGrid> {
-  static const _tileColors = [
-    Color(0xFFF6E3DC),
-    Color(0xFFE2ECE4),
-    Color(0xFFE3E8F3),
-    Color(0xFFF3EBD5),
-    Color(0xFFEBE1F0),
-  ];
-
   late Future<List<String>> _future = CategoryService().names();
 
   @override
@@ -140,20 +129,10 @@ class _CategoryGridState extends State<_CategoryGrid> {
       future: _future,
       builder: (context, snapshot) {
         if (snapshot.hasError) {
-          return Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Text('讀取失敗，請確認網路連線'),
-                const SizedBox(height: 12),
-                ElevatedButton(
-                  onPressed: () => setState(() {
-                    _future = CategoryService().names();
-                  }),
-                  child: const Text('重試'),
-                ),
-              ],
-            ),
+          return MessageView.loadError(
+            onRetry: () => setState(() {
+              _future = CategoryService().names();
+            }),
           );
         }
         if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
@@ -161,7 +140,7 @@ class _CategoryGridState extends State<_CategoryGrid> {
         if (names.isEmpty) return const Center(child: Text('尚未設定分類'));
 
         return GridView.builder(
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.fromLTRB(16, 8, 16, MediaQuery.paddingOf(context).bottom + 16),
           gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: 2,
             mainAxisSpacing: 12,
@@ -172,8 +151,11 @@ class _CategoryGridState extends State<_CategoryGrid> {
           itemBuilder: (context, index) {
             final name = names[index];
             return Material(
-              color: _tileColors[index % _tileColors.length],
-              borderRadius: BorderRadius.circular(20),
+              color: AppColors.tileTints[index % AppColors.tileTints.length],
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+                side: const BorderSide(color: AppColors.line),
+              ),
               clipBehavior: Clip.antiAlias,
               child: InkWell(
                 onTap: () => Navigator.of(context).push(
@@ -182,14 +164,14 @@ class _CategoryGridState extends State<_CategoryGrid> {
                 child: Stack(
                   children: [
                     Positioned(
-                      right: -6,
-                      bottom: -18,
+                      right: 4,
+                      bottom: -22,
                       child: Text(
                         name.isNotEmpty ? name[0] : '',
-                        style: TextStyle(
-                          fontSize: 86,
+                        style: const TextStyle(
+                          fontSize: 88,
                           fontWeight: FontWeight.w900,
-                          color: AppColors.ink.withValues(alpha: 0.07),
+                          color: AppColors.text,
                           height: 1,
                         ),
                       ),
@@ -200,11 +182,7 @@ class _CategoryGridState extends State<_CategoryGrid> {
                         alignment: Alignment.bottomLeft,
                         child: Text(
                           name,
-                          style: const TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.ink,
-                          ),
+                          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
                         ),
                       ),
                     ),
