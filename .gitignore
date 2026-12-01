@@ -12,6 +12,9 @@
 .swiftpm/
 migrate_working_dir/
 
+# Nested standalone repository
+/art-platform/
+
 # IntelliJ related
 *.iml
 *.ipr
