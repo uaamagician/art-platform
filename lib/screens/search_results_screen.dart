@@ -35,7 +35,6 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
   }
 
   Future<void> _recordTagSearch() async {
-    if (!_isHashtag) return;
     try {
       await PostService().recordTagSearch(widget.query);
     } catch (_) {
@@ -71,7 +70,7 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFFFF0F0),
+      backgroundColor: AppColors.paper,
       appBar: AppBar(title: Text(widget.query)),
       body: _buildBody(),
     );

@@ -11,7 +11,3 @@ export function normalizeTag(value) {
   if (tag.startsWith('__') && tag.endsWith('__')) return '';
   return tag;
 }
-
-export function shouldCountSearch(lastCountedDate, today) {
-  return lastCountedDate !== today;
-}

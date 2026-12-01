@@ -1,26 +1,28 @@
 import 'package:flutter/material.dart';
 
-/// "Ink & seal" palette: warm paper, ink text, vermilion accent.
+/// "Ink & seal" palette: blush paper, ink text, vermilion accent.
 class AppColors {
   static const vermilion = Color(0xFFC9402F);
   static const ink = Color(0xFF221E1B);
-  static const paper = Color(0xFFF8F4EE);
+  static const paper = Color(0xFFFFF0F0);
   static const line = Color(0xFFE9E1D6);
   static const muted = Color(0xFF8A8178);
   static const tint = Color(0xFFF3E9DD);
 }
 
 ThemeData buildAppTheme() {
-  final scheme = ColorScheme.fromSeed(
-    seedColor: AppColors.vermilion,
-    brightness: Brightness.light,
-  ).copyWith(
-    primary: AppColors.vermilion,
-    onPrimary: Colors.white,
-    onSurface: AppColors.ink,
-    primaryContainer: const Color(0xFFF8DDD6),
-    onPrimaryContainer: const Color(0xFF6B1E14),
-  );
+  final scheme =
+      ColorScheme.fromSeed(
+        seedColor: AppColors.vermilion,
+        brightness: Brightness.light,
+      ).copyWith(
+        primary: AppColors.vermilion,
+        onPrimary: Colors.white,
+        surface: AppColors.paper,
+        onSurface: AppColors.ink,
+        primaryContainer: const Color(0xFFF8DDD6),
+        onPrimaryContainer: const Color(0xFF6B1E14),
+      );
 
   final inputBorder = OutlineInputBorder(
     borderRadius: BorderRadius.circular(14),

@@ -64,11 +64,11 @@ class _MainScreenState extends State<MainScreen> {
   bool get _onHome => _page == _followingPage || _page == _recommendedPage;
 
   int get _navIndex => switch (_page) {
-        _explorePage => 0,
-        _groupPage => 1,
-        _followingPage || _recommendedPage => 2,
-        _ => 4,
-      };
+    _explorePage => 0,
+    _groupPage => 1,
+    _followingPage || _recommendedPage => 2,
+    _ => 4,
+  };
 
   void _switchFeed(FeedMode mode) {
     _goToPage(mode == FeedMode.following ? _followingPage : _recommendedPage);
@@ -111,18 +111,17 @@ class _MainScreenState extends State<MainScreen> {
   Future<void> _openPublish() async {
     if (!await ensureSignedIn(context)) return;
     if (!mounted) return;
-    final published = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(builder: (context) => const UploadScreen()),
-    );
+    final published = await Navigator.of(
+      context,
+    ).push<bool>(MaterialPageRoute(builder: (context) => const UploadScreen()));
     if (published != true || !mounted) return;
 
     _followingKey.currentState?.refresh(silent: true);
     _recommendedKey.currentState?.refresh(silent: true);
     _goToPage(_recommendedPage);
     _recommendedKey.currentState?.scrollToTop();
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('發布成功')),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('發布成功')));
   }
 
   @override
@@ -142,7 +141,7 @@ class _MainScreenState extends State<MainScreen> {
         child: Container(
           height: 64,
           decoration: const BoxDecoration(
-            color: Colors.white,
+            color: AppColors.paper,
             border: Border(top: BorderSide(color: AppColors.line)),
           ),
           child: Row(
@@ -181,7 +180,11 @@ class _MainScreenState extends State<MainScreen> {
       ),
       child: const Text(
         '發布',
-        style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w700),
+        style: TextStyle(
+          color: Colors.white,
+          fontSize: 15,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     );
   }
@@ -221,7 +224,8 @@ class _KeepAlive extends StatefulWidget {
   State<_KeepAlive> createState() => _KeepAliveState();
 }
 
-class _KeepAliveState extends State<_KeepAlive> with AutomaticKeepAliveClientMixin {
+class _KeepAliveState extends State<_KeepAlive>
+    with AutomaticKeepAliveClientMixin {
   @override
   bool get wantKeepAlive => true;
 

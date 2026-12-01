@@ -4,6 +4,7 @@ import '../models/post.dart';
 import '../services/firestore_service.dart';
 import '../services/post_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/faded_cover_background.dart';
 import '../widgets/post_grid.dart';
 
 class CategoryPostsScreen extends StatefulWidget {
@@ -69,85 +70,121 @@ class _CategoryPostsScreenState extends State<CategoryPostsScreen> {
   Widget build(BuildContext context) {
     final style = _style;
     return Scaffold(
-      appBar: AppBar(title: Text(widget.category)),
-      body: FutureBuilder<_CategoryData>(
-        future: _dataFuture,
-        builder: (context, snapshot) {
-          if (snapshot.hasError) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Text('風格內容載入失敗，請檢查網路後重試'),
-                    const SizedBox(height: 12),
-                    TextButton(onPressed: _reload, child: const Text('重新載入')),
-                  ],
+      body: SafeArea(
+        bottom: false,
+        child: FutureBuilder<_CategoryData>(
+          future: _dataFuture,
+          builder: (context, snapshot) {
+            if (snapshot.hasError) {
+              return Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Text('風格內容載入失敗，請檢查網路後重試'),
+                      const SizedBox(height: 12),
+                      TextButton(onPressed: _reload, child: const Text('重新載入')),
+                    ],
+                  ),
                 ),
-              ),
+              );
+            }
+            if (!snapshot.hasData) {
+              return const Center(child: CircularProgressIndicator());
+            }
+
+            final data = snapshot.data!;
+            final visiblePosts = _selectedTag == null
+                ? data.posts
+                : data.posts
+                      .where((post) => post.tags.contains(_selectedTag))
+                      .toList();
+
+            return Column(
+              children: [
+                _buildStyleHeader(style),
+                _buildTechniqueTags(data.techniques),
+                Expanded(
+                  child: PostGrid(
+                    posts: visiblePosts,
+                    onRefresh: _reload,
+                    stylePostCards: true,
+                    emptyText: _selectedTag == null ? '這個分類還沒有作品' : '這個畫法還沒有作品',
+                  ),
+                ),
+              ],
             );
-          }
-          if (!snapshot.hasData) {
-            return const Center(child: CircularProgressIndicator());
-          }
-
-          final data = snapshot.data!;
-          final visiblePosts = _selectedTag == null
-              ? data.posts
-              : data.posts
-                    .where((post) => post.tags.contains(_selectedTag))
-                    .toList();
-
-          return Column(
-            children: [
-              _buildStyleHeader(style),
-              _buildTechniqueTags(data.techniques),
-              Expanded(
-                child: PostGrid(
-                  posts: visiblePosts,
-                  onRefresh: _reload,
-                  stylePostCards: true,
-                  emptyText: _selectedTag == null ? '這個分類還沒有作品' : '這個畫法還沒有作品',
-                ),
-              ),
-            ],
-          );
-        },
+          },
+        ),
       ),
     );
   }
 
   Widget _buildStyleHeader(_StyleInfo style) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 22),
-      decoration: const BoxDecoration(
-        color: Color(0xFFF6E3DC),
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(24)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            style.title,
-            style: const TextStyle(
-              color: AppColors.ink,
-              fontSize: 28,
-              fontWeight: FontWeight.w800,
-              height: 1.15,
+    final coverAsset = categoryCoverAssets[widget.category];
+    return ClipRRect(
+      borderRadius: const BorderRadius.vertical(bottom: Radius.circular(24)),
+      child: SizedBox(
+        width: double.infinity,
+        height: 150,
+        child: Stack(
+          children: [
+            if (coverAsset == null)
+              const Positioned.fill(child: ColoredBox(color: Color(0xFFF6E3DC)))
+            else
+              Positioned.fill(
+                child: FadedCoverBackground(assetPath: coverAsset),
+              ),
+            Positioned(
+              top: 0,
+              left: 4,
+              child: IconButton(
+                tooltip: '返回',
+                onPressed: () => Navigator.of(context).maybePop(),
+                icon: const Icon(Icons.arrow_back, color: AppColors.ink),
+              ),
             ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            style.subtitle,
-            style: const TextStyle(
-              color: AppColors.muted,
-              fontSize: 14,
-              height: 1.4,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 48, 20, 18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    style.title,
+                    style: TextStyle(
+                      color: AppColors.ink,
+                      fontSize: 28,
+                      fontWeight: FontWeight.w800,
+                      height: 1.15,
+                      shadows: [
+                        Shadow(
+                          color: Colors.white.withValues(alpha: 0.75),
+                          blurRadius: 12,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    style.subtitle,
+                    style: TextStyle(
+                      color: AppColors.ink,
+                      fontSize: 14,
+                      height: 1.4,
+                      shadows: [
+                        Shadow(
+                          color: Colors.white.withValues(alpha: 0.25),
+                          blurRadius: 4,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -206,10 +243,18 @@ class _StyleInfo {
   });
 }
 
+const categoryCoverAssets = <String, String>{
+  '傳統手繪': 'assets/images/explore_styles/s1.png',
+  '顏料繪畫': 'assets/images/explore_styles/s2.png',
+  '數位繪圖': 'assets/images/explore_styles/s3.png',
+  '版畫印刷': 'assets/images/explore_styles/s4.png',
+  '特殊技法': 'assets/images/explore_styles/s5.png',
+};
+
 const _styles = <String, _StyleInfo>{
   '傳統手繪': _StyleInfo(
-    title: 'Traditional Art',
-    subtitle: 'Explore traditional hand-painted artworks',
+    title: '傳統手繪',
+    subtitle: '以鉛筆、色彩與傳統媒材創作的作品',
     techniques: [
       '代針筆畫',
       '原子筆畫',
@@ -227,8 +272,8 @@ const _styles = <String, _StyleInfo>{
     ],
   ),
   '顏料繪畫': _StyleInfo(
-    title: 'Paint & Pigment',
-    subtitle: 'Explore artworks made with paints and pigments',
+    title: '顏料繪畫',
+    subtitle: '以水彩、油畫等顏料媒材創作的作品',
     techniques: [
       '乾壁畫',
       '壓克力畫',
@@ -243,18 +288,18 @@ const _styles = <String, _StyleInfo>{
     ],
   ),
   '數位繪圖': _StyleInfo(
-    title: 'Digital Art',
-    subtitle: 'Explore artworks created with digital tools',
+    title: '數位繪圖',
+    subtitle: '使用數位工具創作的作品',
     techniques: ['3D數位雕刻', '像素畫', '向量繪圖', '數位插畫', '電繪'],
   ),
   '版畫印刷': _StyleInfo(
-    title: 'Printmaking',
-    subtitle: 'Explore artworks made through printmaking',
+    title: '版畫印刷',
+    subtitle: '運用各式版畫與印刷技法創作的作品',
     techniques: ['木刻版畫', '石版畫', '絲網印刷畫', '美柔汀版畫', '銅版畫'],
   ),
   '特殊技法': _StyleInfo(
-    title: 'Special Techniques',
-    subtitle: 'Explore artworks made with special techniques',
+    title: '特殊技法',
+    subtitle: '運用多元媒材與特殊技法完成的作品',
     techniques: [
       '刮畫',
       '噴槍畫',

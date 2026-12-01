@@ -133,7 +133,7 @@ class PostCard extends StatelessWidget {
 
   Widget _buildStyleCard(ColorScheme colorScheme) {
     return Card(
-      color: Colors.white,
+      color: Colors.transparent,
       elevation: 0,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       clipBehavior: Clip.antiAlias,
@@ -142,28 +142,34 @@ class PostCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Stack(
-              children: [
-                _buildCover(),
-                Positioned(
-                  top: 8,
-                  left: 8,
-                  child: Row(
-                    children: [
-                      if (post.isNsfw) _badge('成人', Colors.red.shade400),
-                      if (post.isNsfw && post.isAiGenerated)
-                        const SizedBox(width: 4),
-                      if (post.isAiGenerated) _badge('AI', Colors.blueGrey),
-                    ],
-                  ),
-                ),
-                if (post.imageUrls.length > 1)
+            ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: Stack(
+                children: [
+                  _buildCover(aspectRatio: 0.9),
                   Positioned(
                     top: 8,
-                    right: 8,
-                    child: _badge('${post.imageUrls.length} 張', Colors.black54),
+                    left: 8,
+                    child: Row(
+                      children: [
+                        if (post.isNsfw) _badge('成人', Colors.red.shade400),
+                        if (post.isNsfw && post.isAiGenerated)
+                          const SizedBox(width: 4),
+                        if (post.isAiGenerated) _badge('AI', Colors.blueGrey),
+                      ],
+                    ),
                   ),
-              ],
+                  if (post.imageUrls.length > 1)
+                    Positioned(
+                      top: 8,
+                      right: 8,
+                      child: _badge(
+                        '${post.imageUrls.length} 張',
+                        Colors.black54,
+                      ),
+                    ),
+                ],
+              ),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
@@ -231,7 +237,7 @@ class PostCard extends StatelessWidget {
     );
   }
 
-  Widget _buildCover() {
+  Widget _buildCover({double aspectRatio = 1.2}) {
     final image = CachedNetworkImage(
       imageUrl: post.imageUrl,
       fit: BoxFit.cover,
@@ -247,7 +253,7 @@ class PostCard extends StatelessWidget {
         child: const Text('圖片載入失敗', style: TextStyle(color: Colors.grey)),
       ),
     );
-    return AspectRatio(aspectRatio: 1.2, child: image);
+    return AspectRatio(aspectRatio: aspectRatio, child: image);
   }
 
   Widget _badge(String text, Color color) {

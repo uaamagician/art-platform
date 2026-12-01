@@ -1,8 +1,8 @@
 import { initializeApp } from 'firebase-admin/app';
-import { FieldValue, getFirestore, Timestamp } from 'firebase-admin/firestore';
+import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 
-import { normalizeTag, shouldCountSearch } from './tag_search.js';
+import { normalizeTag } from './tag_search.js';
 
 const app = initializeApp();
 const db = getFirestore(app, 'artdf');
@@ -20,35 +20,12 @@ export const recordTagSearch = onCall(
       throw new HttpsError('invalid-argument', 'A valid normalized tag is required.');
     }
 
-    const now = new Date();
-    const today = now.toISOString().slice(0, 10);
     const tagRef = db.collection('tags').doc(tag);
-    const searchLimitRef = db
-      .collection('users')
-      .doc(uid)
-      .collection('tagSearchCounts')
-      .doc(tag);
 
     return db.runTransaction(async (transaction) => {
-      const [tagSnapshot, limitSnapshot] = await Promise.all([
-        transaction.get(tagRef),
-        transaction.get(searchLimitRef),
-      ]);
+      const tagSnapshot = await transaction.get(tagRef);
       if (!tagSnapshot.exists) return { counted: false };
 
-      const lastCountedDate = limitSnapshot.data()?.lastCountedDate;
-      if (!shouldCountSearch(lastCountedDate, today)) {
-        return { counted: false };
-      }
-
-      transaction.set(
-        searchLimitRef,
-        {
-          lastCountedDate: today,
-          lastCountedAt: Timestamp.fromDate(now),
-        },
-        { merge: true },
-      );
       transaction.set(
         tagRef,
         {

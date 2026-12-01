@@ -9,7 +9,6 @@ process.env.FIRESTORE_EMULATOR_HOST ??= '127.0.0.1:8080';
 const app = initializeApp({ projectId }, 'tag-search-emulator-test');
 const db = getFirestore(app, 'artdf');
 const tagRef = db.collection('tags').doc(tag);
-let limitRef;
 
 try {
   await tagRef.set({ name: tag, usageCount: 0 });
@@ -23,9 +22,7 @@ try {
     },
   );
   assert.equal(authResponse.status, 200, 'auth emulator should create a test user');
-  const { localId, idToken } = await authResponse.json();
-  limitRef = db.collection('users').doc(localId)
-    .collection('tagSearchCounts').doc(tag);
+  const { idToken } = await authResponse.json();
 
   const callFunction = () => fetch(
     `http://127.0.0.1:5001/${projectId}/us-central1/recordTagSearch`,
@@ -45,14 +42,13 @@ try {
 
   const secondResponse = await callFunction();
   assert.equal(secondResponse.status, 200, 'repeat search call should succeed');
-  assert.equal((await secondResponse.json()).result.counted, false);
+  assert.equal((await secondResponse.json()).result.counted, true);
 
   const tagSnapshot = await tagRef.get();
-  assert.equal(tagSnapshot.data().searchCount, 1);
-  console.log('PASS  callable records one search per user and tag per UTC day');
+  assert.equal(tagSnapshot.data().searchCount, 2);
+  console.log('PASS  callable counts each authenticated tag search');
 
 } finally {
-  if (limitRef) await limitRef.delete();
   await tagRef.delete();
   await app.delete();
 }

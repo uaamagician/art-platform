@@ -17,6 +17,13 @@ class FollowingFeed {
   const FollowingFeed({required this.followingCount, required this.posts});
 }
 
+class TrendingTag {
+  final String name;
+  final String thumbnailUrl;
+
+  const TrendingTag({required this.name, required this.thumbnailUrl});
+}
+
 class _Interest {
   final Map<String, int> tags;
   final Map<String, int> categories;
@@ -49,20 +56,26 @@ class PostService {
       _posts.doc(postId).snapshots();
 
   Future<List<Post>> fetchLatest({int limit = 100}) async {
-    final snap =
-        await _posts.orderBy('createdAt', descending: true).limit(limit).get();
+    final snap = await _posts
+        .orderBy('createdAt', descending: true)
+        .limit(limit)
+        .get();
     return snap.docs.map(Post.fromFirestore).toList();
   }
 
   Future<List<Post>> fetchByCategory(String category) async {
-    final snap =
-        await _posts.where('category', isEqualTo: category).limit(100).get();
+    final snap = await _posts
+        .where('category', isEqualTo: category)
+        .limit(100)
+        .get();
     return _sortByNewest(snap.docs.map(Post.fromFirestore).toList());
   }
 
   Future<List<Post>> fetchByTag(String tag) async {
-    final snap =
-        await _posts.where('tags', arrayContains: tag).limit(100).get();
+    final snap = await _posts
+        .where('tags', arrayContains: tag)
+        .limit(100)
+        .get();
     return _sortByNewest(snap.docs.map(Post.fromFirestore).toList());
   }
 
@@ -75,7 +88,9 @@ class PostService {
     final posts = <Post>[];
     for (var i = 0; i < ids.length; i += 30) {
       final chunk = ids.sublist(i, min(i + 30, ids.length));
-      final snap = await _posts.where(FieldPath.documentId, whereIn: chunk).get();
+      final snap = await _posts
+          .where(FieldPath.documentId, whereIn: chunk)
+          .get();
       posts.addAll(snap.docs.map(Post.fromFirestore));
     }
     final order = {for (var i = 0; i < ids.length; i++) ids[i]: i};
@@ -93,44 +108,48 @@ class PostService {
     return fetchByIds(snap.docs.map((d) => d.id).toList());
   }
 
-  /// Tags ranked by recent post use and authenticated viewer searches.
-  Future<List<String>> trendingTags({int limit = 3}) async {
-    if (limit <= 0) return [];
-    final snapshots = await Future.wait([
-      _posts.orderBy('createdAt', descending: true).limit(500).get(),
-      appFirestore.collection('tags').get(),
-    ]);
-    final recentPosts = snapshots[0];
-    final tagDocuments = snapshots[1];
-    final scores = <String, int>{};
-    for (final post in recentPosts.docs) {
-      final tags = post.data()['tags'];
-      if (tags is! List) continue;
-      for (final tag in tags.whereType<String>().toSet()) {
-        if (tag.isNotEmpty) scores[tag] = (scores[tag] ?? 0) + 1;
-      }
-    }
+  /// All tags with creator usage, ranked by usage and authenticated viewer searches.
+  Future<List<TrendingTag>> trendingTags() async {
+    final tagDocuments = await appFirestore.collection('tags').get();
+    final candidates = <({String name, int score})>[];
     for (final document in tagDocuments.docs) {
       final data = document.data();
       final name = data['name'];
-      if (name is! String || name.isEmpty) continue;
+      final usageCount = (data['usageCount'] as num?)?.toInt() ?? 0;
+      if (name is! String || name.isEmpty || usageCount <= 0) continue;
       final searchCount = (data['searchCount'] as num?)?.toInt() ?? 0;
-      if (searchCount > 0) {
-        scores[name] = (scores[name] ?? 0) + searchCount;
-      }
+      candidates.add((name: name, score: usageCount + searchCount));
     }
 
-    final sorted = scores.entries.toList()
-      ..sort((a, b) {
-        final byScore = b.value.compareTo(a.value);
-        return byScore != 0 ? byScore : a.key.compareTo(b.key);
-      });
-    return sorted.take(limit).map((entry) => entry.key).toList();
+    candidates.sort((a, b) {
+      final byScore = b.score.compareTo(a.score);
+      return byScore != 0 ? byScore : a.name.compareTo(b.name);
+    });
+    return Future.wait(
+      candidates.map((tag) async {
+        final thumbnailUrl = await _trendingTagThumbnail(tag.name);
+        return TrendingTag(name: tag.name, thumbnailUrl: thumbnailUrl);
+      }),
+    );
+  }
+
+  Future<String> _trendingTagThumbnail(String tag) async {
+    final snapshot = await _posts.where('tags', arrayContains: tag).get();
+    final posts = snapshot.docs
+        .map(Post.fromFirestore)
+        .where((post) => post.imageUrl.isNotEmpty)
+        .toList();
+    if (posts.isEmpty) return '';
+
+    final mostLikes = posts.map((post) => post.likesCount).reduce(max);
+    final candidates = mostLikes > 0
+        ? posts.where((post) => post.likesCount == mostLikes).toList()
+        : posts;
+    return candidates[Random().nextInt(candidates.length)].imageUrl;
   }
 
   Future<void> recordTagSearch(String query) async {
     final raw = query.trim();
-    if (!RegExp(r'^[#＃]').hasMatch(raw)) return;
     final tag = normalizeTag(raw);
     if (tag.isEmpty || FirebaseAuth.instance.currentUser == null) return;
 
@@ -161,8 +180,9 @@ class PostService {
   /// then freshness and popularity. Guests get a freshness + popularity ranking.
   Future<List<Post>> fetchRecommended(String? uid) async {
     final posts = await fetchLatest(limit: 100);
-    final interest =
-        uid == null ? const _Interest({}, {}) : await _loadInterest(uid);
+    final interest = uid == null
+        ? const _Interest({}, {})
+        : await _loadInterest(uid);
     final now = DateTime.now();
 
     final scored = [for (final p in posts) (p, _score(p, interest, now))]
@@ -198,22 +218,16 @@ class PostService {
   }) async {
     final batch = appFirestore.batch();
     batch.set(ref, post.toFirestore());
-    batch.set(
-      _profile(post.userId),
-      {'postCount': FieldValue.increment(1)},
-      SetOptions(merge: true),
-    );
+    batch.set(_profile(post.userId), {
+      'postCount': FieldValue.increment(1),
+    }, SetOptions(merge: true));
     final tagsCollection = appFirestore.collection('tags');
     for (final tag in post.tags) {
-      batch.set(
-        tagsCollection.doc(tag),
-        {
-          'name': tag,
-          'usageCount': FieldValue.increment(1),
-          if (!presetTags.contains(tag)) 'type': 'custom',
-        },
-        SetOptions(merge: true),
-      );
+      batch.set(tagsCollection.doc(tag), {
+        'name': tag,
+        'usageCount': FieldValue.increment(1),
+        if (!presetTags.contains(tag)) 'type': 'custom',
+      }, SetOptions(merge: true));
     }
     await batch.commit();
   }
@@ -238,22 +252,27 @@ class PostService {
         tx.delete(likeRef);
         tx.delete(mirrorRef);
         tx.update(postRef, {'likesCount': FieldValue.increment(-1)});
-        tx.set(profileRef, {'likedCount': FieldValue.increment(-1)}, SetOptions(merge: true));
+        tx.set(profileRef, {
+          'likedCount': FieldValue.increment(-1),
+        }, SetOptions(merge: true));
         return false;
       }
       tx.set(likeRef, {'likedAt': FieldValue.serverTimestamp()});
       tx.set(mirrorRef, _interestSnapshot(post));
       tx.update(postRef, {'likesCount': FieldValue.increment(1)});
-      tx.set(profileRef, {'likedCount': FieldValue.increment(1)}, SetOptions(merge: true));
+      tx.set(profileRef, {
+        'likedCount': FieldValue.increment(1),
+      }, SetOptions(merge: true));
       return true;
     });
   }
 
-  Stream<bool> bookmarkedStream(String postId, String uid) => _user(uid)
-      .collection('bookmarks')
-      .doc(postId)
-      .snapshots()
-      .map((s) => s.exists);
+  Stream<bool> bookmarkedStream(String postId, String uid) =>
+      _user(uid)
+          .collection('bookmarks')
+          .doc(postId)
+          .snapshots()
+          .map((s) => s.exists);
 
   Future<void> toggleBookmark(Post post, String uid) async {
     final ref = _user(uid).collection('bookmarks').doc(post.id);
@@ -282,19 +301,21 @@ class PostService {
       'text': text,
       'createdAt': FieldValue.serverTimestamp(),
     });
-    batch.update(_posts.doc(post.id), {'commentsCount': FieldValue.increment(1)});
-    batch.set(
-      _profile(user.uid),
-      {'commentCount': FieldValue.increment(1)},
-      SetOptions(merge: true),
-    );
+    batch.update(_posts.doc(post.id), {
+      'commentsCount': FieldValue.increment(1),
+    });
+    batch.set(_profile(user.uid), {
+      'commentCount': FieldValue.increment(1),
+    }, SetOptions(merge: true));
     return batch.commit();
   }
 
   Future<void> deleteComment(String postId, String commentId) {
     final batch = appFirestore.batch();
     batch.delete(_posts.doc(postId).collection('comments').doc(commentId));
-    batch.update(_posts.doc(postId), {'commentsCount': FieldValue.increment(-1)});
+    batch.update(_posts.doc(postId), {
+      'commentsCount': FieldValue.increment(-1),
+    });
     return batch.commit();
   }
 
@@ -313,11 +334,10 @@ class PostService {
       'tags': tags,
     });
     for (final tag in tags.where((t) => !post.tags.contains(t))) {
-      batch.set(
-        appFirestore.collection('tags').doc(tag),
-        {'name': tag, 'usageCount': FieldValue.increment(1)},
-        SetOptions(merge: true),
-      );
+      batch.set(appFirestore.collection('tags').doc(tag), {
+        'name': tag,
+        'usageCount': FieldValue.increment(1),
+      }, SetOptions(merge: true));
     }
     await batch.commit();
   }
@@ -325,11 +345,9 @@ class PostService {
   Future<void> deletePost(Post post) async {
     final batch = appFirestore.batch();
     batch.delete(_posts.doc(post.id));
-    batch.set(
-      _profile(post.userId),
-      {'postCount': FieldValue.increment(-1)},
-      SetOptions(merge: true),
-    );
+    batch.set(_profile(post.userId), {
+      'postCount': FieldValue.increment(-1),
+    }, SetOptions(merge: true));
     await batch.commit();
 
     final urls = [...post.imageUrls, ...post.attachments.map((a) => a.url)];
@@ -340,25 +358,30 @@ class PostService {
     }
   }
 
-  Future<void> report(String targetType, String targetId, String uid, String reason) {
+  Future<void> report(
+    String targetType,
+    String targetId,
+    String uid,
+    String reason,
+  ) {
     return appFirestore
         .collection('reports')
         .doc('${targetType}_${targetId}_$uid')
         .set({
-      'targetType': targetType,
-      'targetId': targetId,
-      'reporterId': uid,
-      'reason': reason,
-      'createdAt': FieldValue.serverTimestamp(),
-    });
+          'targetType': targetType,
+          'targetId': targetId,
+          'reporterId': uid,
+          'reason': reason,
+          'createdAt': FieldValue.serverTimestamp(),
+        });
   }
 
   Map<String, dynamic> _interestSnapshot(Post post) => {
-        'postId': post.id,
-        'category': post.category,
-        'tags': post.tags,
-        'createdAt': FieldValue.serverTimestamp(),
-      };
+    'postId': post.id,
+    'category': post.category,
+    'tags': post.tags,
+    'createdAt': FieldValue.serverTimestamp(),
+  };
 
   Future<_Interest> _loadInterest(String uid) async {
     final tags = <String, int>{};
@@ -411,8 +434,11 @@ class PostService {
   }
 
   List<Post> _sortByNewest(List<Post> posts) {
-    posts.sort((a, b) => (b.createdAt?.millisecondsSinceEpoch ?? 0)
-        .compareTo(a.createdAt?.millisecondsSinceEpoch ?? 0));
+    posts.sort(
+      (a, b) => (b.createdAt?.millisecondsSinceEpoch ?? 0).compareTo(
+        a.createdAt?.millisecondsSinceEpoch ?? 0,
+      ),
+    );
     return posts;
   }
 }
