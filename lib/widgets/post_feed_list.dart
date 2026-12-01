@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 
 import '../models/post.dart';
 import '../screens/post_detail_screen.dart';
 import '../services/content_filter_service.dart';
 import '../theme/app_theme.dart';
 import 'feed_post_card.dart';
+import 'feed_post_tile.dart';
 
 /// Single-column feed of [FeedPostCard]s with pull-to-refresh and the content filter applied.
 class PostFeedList extends StatelessWidget {
@@ -30,45 +32,73 @@ class PostFeedList extends StatelessWidget {
         final visible = posts.where(filter.allows).toList();
         final hidden = posts.length - visible.length;
 
+        final Widget list;
+        if (visible.isEmpty) {
+          list = ListView(
+            controller: controller,
+            physics: const AlwaysScrollableScrollPhysics(),
+            children: [
+              const SizedBox(height: 160),
+              Center(
+                child: Text(
+                  hidden > 0 ? '$hidden 件作品因內容篩選被隱藏' : emptyText,
+                  style: const TextStyle(color: AppColors.muted),
+                ),
+              ),
+            ],
+          );
+        } else if (filter.homeTwoColumn) {
+          list = MasonryGridView.count(
+            controller: controller,
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: EdgeInsets.fromLTRB(
+              6,
+              6,
+              6,
+              MediaQuery.paddingOf(context).bottom + 16,
+            ),
+            crossAxisCount: 2,
+            mainAxisSpacing: 8,
+            crossAxisSpacing: 8,
+            itemCount: visible.length,
+            itemBuilder: (context, index) {
+              final post = visible[index];
+              return FeedPostTile(
+                key: ValueKey(post.id),
+                post: post,
+                onTap: () => _open(context, post),
+              );
+            },
+          );
+        } else {
+          list = ListView.builder(
+            controller: controller,
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.only(top: 6, bottom: 24),
+            itemCount: visible.length,
+            itemBuilder: (context, index) {
+              final post = visible[index];
+              return FeedPostCard(
+                post: post,
+                onTap: () => _open(context, post),
+              );
+            },
+          );
+        }
+
         return RefreshIndicator(
           color: AppColors.vermilion,
           onRefresh: onRefresh,
-          child: visible.isEmpty
-              ? ListView(
-                  controller: controller,
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  children: [
-                    const SizedBox(height: 160),
-                    Center(
-                      child: Text(
-                        hidden > 0 ? '$hidden 件作品因內容篩選被隱藏' : emptyText,
-                        style: const TextStyle(color: AppColors.muted),
-                      ),
-                    ),
-                  ],
-                )
-              : ListView.builder(
-                  controller: controller,
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.only(top: 6, bottom: 24),
-                  itemCount: visible.length,
-                  itemBuilder: (context, index) {
-                    final post = visible[index];
-                    return FeedPostCard(
-                      post: post,
-                      onTap: () async {
-                        await Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (context) => PostDetailScreen(post: post),
-                          ),
-                        );
-                        if (context.mounted) await onRefresh();
-                      },
-                    );
-                  },
-                ),
+          child: list,
         );
       },
     );
+  }
+
+  Future<void> _open(BuildContext context, Post post) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (context) => PostDetailScreen(post: post)),
+    );
+    if (context.mounted) await onRefresh();
   }
 }

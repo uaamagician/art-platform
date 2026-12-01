@@ -12,8 +12,9 @@ import 'auth_guard.dart';
 /// taps update it instantly and are rolled back if the write fails.
 class FeedLikeButton extends StatefulWidget {
   final Post post;
+  final bool compact;
 
-  const FeedLikeButton({super.key, required this.post});
+  const FeedLikeButton({super.key, required this.post, this.compact = false});
 
   @override
   State<FeedLikeButton> createState() => _FeedLikeButtonState();
@@ -48,7 +49,8 @@ class _FeedLikeButtonState extends State<FeedLikeButton> {
 
   void _onStore() {
     if (!mounted) return;
-    if (_override != null && UserStores.liked.contains(widget.post.id) == _override) {
+    if (_override != null &&
+        UserStores.liked.contains(widget.post.id) == _override) {
       _override = null;
     }
     setState(() {});
@@ -78,9 +80,8 @@ class _FeedLikeButtonState extends State<FeedLikeButton> {
         _override = null;
         _delta += next ? -1 : 1;
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('操作失敗，請稍後再試')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('操作失敗，請稍後再試')));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -96,15 +97,20 @@ class _FeedLikeButtonState extends State<FeedLikeButton> {
       onTap: _tap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 160),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        padding: EdgeInsets.symmetric(
+          horizontal: widget.compact ? 8 : 12,
+          vertical: widget.compact ? 5 : 6,
+        ),
         decoration: BoxDecoration(
-          color: liked ? AppColors.vermilion.withValues(alpha: 0.12) : AppColors.tint,
+          color: liked
+              ? AppColors.vermilion.withValues(alpha: 0.12)
+              : AppColors.tint,
           borderRadius: BorderRadius.circular(20),
         ),
         child: Text(
           '${liked ? '已讚' : '讚'} $count',
           style: TextStyle(
-            fontSize: 13,
+            fontSize: widget.compact ? 11 : 13,
             fontWeight: FontWeight.w700,
             color: liked ? AppColors.vermilion : const Color(0xFF5C544C),
           ),

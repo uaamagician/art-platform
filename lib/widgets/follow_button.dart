@@ -10,8 +10,14 @@ import 'auth_guard.dart';
 class FollowButton extends StatefulWidget {
   final String targetUid;
   final Color? primaryColor;
+  final bool compact;
 
-  const FollowButton({super.key, required this.targetUid, this.primaryColor});
+  const FollowButton({
+    super.key,
+    required this.targetUid,
+    this.primaryColor,
+    this.compact = false,
+  });
 
   @override
   State<FollowButton> createState() => _FollowButtonState();
@@ -52,8 +58,11 @@ class _FollowButtonState extends State<FollowButton> {
         }
         final following = UserStores.following.contains(widget.targetUid);
         const shape = StadiumBorder();
-        const padding = EdgeInsets.symmetric(horizontal: 16);
-        const size = Size(0, 34);
+        final padding = EdgeInsets.symmetric(
+          horizontal: widget.compact ? 8 : 16,
+        );
+        final size = Size(0, widget.compact ? 26 : 34);
+        final textStyle = TextStyle(fontSize: widget.compact ? 10 : 13);
 
         return following
             ? OutlinedButton(
@@ -64,7 +73,7 @@ class _FollowButtonState extends State<FollowButton> {
                   shape: shape,
                   foregroundColor: AppColors.muted,
                   side: const BorderSide(color: AppColors.line),
-                  textStyle: const TextStyle(fontSize: 13),
+                  textStyle: textStyle,
                 ),
                 child: const Text('追蹤中'),
               )
@@ -75,8 +84,8 @@ class _FollowButtonState extends State<FollowButton> {
                   padding: padding,
                   shape: shape,
                   backgroundColor: widget.primaryColor,
-                  textStyle: const TextStyle(
-                    fontSize: 13,
+                  textStyle: TextStyle(
+                    fontSize: widget.compact ? 10 : 13,
                     fontWeight: FontWeight.w600,
                   ),
                 ),

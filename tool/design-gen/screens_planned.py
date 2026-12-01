@@ -398,40 +398,6 @@ def search_filter():
     return c
 
 
-def label_review():
-    c = newp('p_label_review')
-    appbar(c, '窗邊的靜物', back=True, right='更多')
-    c.rect(16, 108, 358, 118, PC, rx=18)
-    c.text(32, 138, '有 2 位使用者回報這件作品的標籤', 14, 700, '#6B1E14')
-    c.text(32, 158, '可能不正確（AI 生成內容未標示）', 14, 700, '#6B1E14')
-    pill(c, 32, 176, 130, 34, '查看並更正標籤', size=13)
-    pill(c, 172, 176, 76, 34, '我要申訴', filled=False, size=13)
-    art(c, 0, 240, 390, 220, 'still', rx=0)
-    card(c, 16, 480, 358, 96, rx=18)
-    c.text(32, 510, '安全標籤', 14, 800)
-    chip(c, 32, 526, '成人內容：否', tint=TINT)
-    chip(c, 150, 526, 'AI 生成：否', tint=PC, selected=True)
-    c.text(32, 566, '回報人數 2／需要 3 位才會自動標示', 11, 400, MUTED)
-    sheet(c, 600, '回報標籤不正確')
-    for i, t in enumerate(['這是 AI 生成的作品', '含有成人內容', '其他原因']):
-        y = 684 + i * 44
-        c.circle(36, y + 12, 9, WHITE, stroke=RED if i == 0 else MUTED, sw=2)
-        if i == 0:
-            c.circle(36, y + 12, 4.5, RED)
-        c.text(56, y + 18, t, 14, 400)
-    callout(c, 1, 360, 118)
-    callout(c, 2, 360, 510)
-    callout(c, 3, 254, 176)
-    callout(c, 4, 360, 612)
-    note_panel(c, 410, '標籤審查流程', '仲辰（發布）＋許鈞棠', [
-        ['⚠ 需求待確認', '計畫書「雙重安全審查標籤（全票通過機制）」', '目前實作成「發布者必須回答兩題」。', '若要社群審查，建議這個流程：'],
-        ['達到 N 人回報 → 通知作者', '作者 7 天內更正，否則系統自動標示'],
-        ['作者可申訴', '申訴期間先套用回報結果'],
-        ['回報 sheet', '三個選項；每人每作品一次（沿用 reports 集合）'],
-    ], status='草稿，需求還要討論')
-    return c
-
-
 PLANNED = [
     ('P01_splash_mascot', '看板娘與啟動畫面（先示意）', splash, '美術', '造型由美術組決定，這裡只放位置'),
     ('P02_onboarding', '新手導覽', onboarding, '個人', '聚光燈＋看板娘教學，3 步驟發布'),
@@ -444,5 +410,4 @@ PLANNED = [
     ('P09_owner_tools', '房主權限面板', owner_tools, '群組', '存檔主導權、版本歷史、移交房主'),
     ('P10_group_invite', '私人群組與邀請碼', group_invite, '群組', '公開／私人、加入需同意'),
     ('P11_search_filter', '搜尋排序與篩選', search_filter, '探索', '關聯性／最新／評價'),
-    ('P12_label_review', '標籤審查流程', label_review, '主頁', '需求待確認：全票通過機制'),
 ]
