@@ -22,7 +22,10 @@ Future<void> reportWithFeedback(
         children: [
           const Padding(
             padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
-            child: Text('檢舉原因', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            child: Text(
+              '檢舉原因',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
           ),
           for (final r in reasons)
             ListTile(title: Text(r), onTap: () => Navigator.pop(context, r)),

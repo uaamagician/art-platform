@@ -14,17 +14,30 @@ class AppBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (background, foreground) = switch (tone) {
-      BadgeTone.cyan => (AppColors.cyanBg, AppColors.primary),
-      BadgeTone.green => (AppColors.greenBg, AppColors.green),
-      BadgeTone.neutral => (AppColors.fill, AppColors.sub),
-      BadgeTone.danger => (AppColors.dangerBg, AppColors.danger),
+      BadgeTone.cyan => (
+        context.appColors.auxiliaryBg,
+        context.appColors.auxiliary,
+      ),
+      BadgeTone.green => (context.appColors.greenBg, context.appColors.green),
+      BadgeTone.neutral => (context.appColors.fill, context.appColors.sub),
+      BadgeTone.danger => (
+        context.appColors.dangerBg,
+        context.appColors.danger,
+      ),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-      decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(20)),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(20),
+      ),
       child: Text(
         text,
-        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: foreground),
+        style: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+          color: foreground,
+        ),
       ),
     );
   }
@@ -47,7 +60,11 @@ class ImageTag extends StatelessWidget {
       ),
       child: Text(
         text,
-        style: const TextStyle(color: AppColors.text, fontSize: 11.5, fontWeight: FontWeight.w500),
+        style: TextStyle(
+          color: context.appColors.text,
+          fontSize: 11.5,
+          fontWeight: FontWeight.w500,
+        ),
       ),
     );
   }

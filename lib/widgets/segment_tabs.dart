@@ -28,7 +28,7 @@ class SegmentTabs extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: backgroundColor ?? AppColors.tint,
+        color: backgroundColor ?? context.appColors.tint,
         borderRadius: BorderRadius.circular(24),
       ),
       child: Row(
@@ -44,13 +44,18 @@ class SegmentTabs extends StatelessWidget {
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: i == selected
-                        ? selectedColor ?? Colors.white
+                        ? selectedColor ??
+                              (Theme.of(context).brightness == Brightness.dark
+                                  ? context.appColors.toggleSelected
+                                  : context.appColors.card)
                         : Colors.transparent,
                     borderRadius: BorderRadius.circular(20),
                     boxShadow: i == selected
                         ? [
                             BoxShadow(
-                              color: AppColors.ink.withValues(alpha: 0.08),
+                              color: context.appColors.ink.withValues(
+                                alpha: 0.08,
+                              ),
                               blurRadius: 6,
                               offset: const Offset(0, 2),
                             ),
@@ -65,8 +70,11 @@ class SegmentTabs extends StatelessWidget {
                           ? FontWeight.w700
                           : FontWeight.w500,
                       color: i == selected
-                          ? selectedTextColor ?? AppColors.ink
-                          : unselectedTextColor ?? AppColors.muted,
+                          ? selectedTextColor ??
+                                (Theme.of(context).brightness == Brightness.dark
+                                    ? context.appColors.onToggleSelected
+                                    : context.appColors.ink)
+                          : unselectedTextColor ?? context.appColors.muted,
                     ),
                   ),
                 ),

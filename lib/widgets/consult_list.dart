@@ -74,20 +74,20 @@ class _ConsultListState extends State<ConsultList> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 13),
               decoration: BoxDecoration(
-                color: AppColors.ink,
+                color: context.appColors.ink,
                 borderRadius: BorderRadius.circular(26),
                 boxShadow: [
                   BoxShadow(
-                    color: AppColors.ink.withValues(alpha: 0.25),
+                    color: context.appColors.ink.withValues(alpha: 0.25),
                     blurRadius: 14,
                     offset: const Offset(0, 5),
                   ),
                 ],
               ),
-              child: const Text(
+              child: Text(
                 '發布諮詢',
                 style: TextStyle(
-                  color: Colors.white,
+                  color: context.appColors.paper,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -121,7 +121,7 @@ class _ConsultListState extends State<ConsultList> {
     if (items == null) return const Center(child: CircularProgressIndicator());
 
     return RefreshIndicator(
-      color: AppColors.vermilion,
+      color: context.appColors.vermilion,
       onRefresh: _load,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -131,23 +131,26 @@ class _ConsultListState extends State<ConsultList> {
             margin: const EdgeInsets.fromLTRB(14, 0, 14, 6),
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: AppColors.tint,
+              color: context.appColors.tint,
               borderRadius: BorderRadius.circular(16),
             ),
-            child: const Text(
+            child: Text(
               '在這裡發布的作品視為開放改圖：其他創作者可在下方以圖片或文字回覆（蓋樓），一起討論怎麼畫得更好。',
               style: TextStyle(
                 fontSize: 12.5,
                 height: 1.5,
-                color: Color(0xFF5C544C),
+                color: context.appColors.sub,
               ),
             ),
           ),
           if (items.isEmpty)
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(top: 80),
               child: Center(
-                child: Text('還沒有諮詢', style: TextStyle(color: AppColors.muted)),
+                child: Text(
+                  '還沒有諮詢',
+                  style: TextStyle(color: context.appColors.muted),
+                ),
               ),
             )
           else
@@ -161,9 +164,9 @@ class _ConsultListState extends State<ConsultList> {
     return Container(
       margin: const EdgeInsets.fromLTRB(14, 6, 14, 6),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.appColors.card,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.line),
+        border: Border.all(color: context.appColors.line),
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(20),
@@ -191,7 +194,7 @@ class _ConsultListState extends State<ConsultList> {
                         imageUrl: item.imageUrl,
                         fit: BoxFit.cover,
                         errorWidget: (context, url, error) => Container(
-                          color: AppColors.tint,
+                          color: context.appColors.tint,
                           alignment: Alignment.center,
                           child: const Icon(Icons.image_not_supported_outlined),
                         ),
@@ -203,7 +206,7 @@ class _ConsultListState extends State<ConsultList> {
                           message: '開啟圖片編輯討論',
                           child: DecoratedBox(
                             decoration: BoxDecoration(
-                              color: Colors.white,
+                              color: context.appColors.panel,
                               shape: BoxShape.circle,
                               boxShadow: [
                                 BoxShadow(
@@ -238,17 +241,17 @@ class _ConsultListState extends State<ConsultList> {
                         item.userName.isNotEmpty ? item.userName : '創作者',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12.5,
-                          color: AppColors.muted,
+                          color: context.appColors.muted,
                         ),
                       ),
                     ),
                     Text(
                       timeAgo(item.createdAt),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
-                        color: AppColors.muted,
+                        color: context.appColors.muted,
                       ),
                     ),
                   ],
@@ -274,9 +277,9 @@ class _ConsultListState extends State<ConsultList> {
                     const SizedBox(width: 8),
                     Text(
                       '${item.floorsCount} 樓',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
-                        color: AppColors.muted,
+                        color: context.appColors.muted,
                       ),
                     ),
                   ],

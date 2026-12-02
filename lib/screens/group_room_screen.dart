@@ -29,7 +29,8 @@ class _GroupRoomScreenState extends State<GroupRoomScreen> {
       await _service.join(group.id, uid);
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('加入失敗，請稍後再試')));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('加入失敗，請稍後再試')));
       }
     } finally {
       if (mounted) setState(() => _joining = false);
@@ -52,13 +53,22 @@ class _GroupRoomScreenState extends State<GroupRoomScreen> {
           );
         }
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return Scaffold(appBar: AppBar(), body: const Center(child: CircularProgressIndicator()));
+          return Scaffold(
+            appBar: AppBar(),
+            body: const Center(child: CircularProgressIndicator()),
+          );
         }
         if (group == null) {
-          return Scaffold(appBar: AppBar(), body: const Center(child: Text('這個群組已不存在')));
+          return Scaffold(
+            appBar: AppBar(),
+            body: const Center(child: Text('這個群組已不存在')),
+          );
         }
         if (uid == null) {
-          return Scaffold(appBar: AppBar(), body: const Center(child: Text('請先登入')));
+          return Scaffold(
+            appBar: AppBar(),
+            body: const Center(child: Text('請先登入')),
+          );
         }
         if (!group.isMember(uid)) return _joinPrompt(group, uid);
 
@@ -69,7 +79,11 @@ class _GroupRoomScreenState extends State<GroupRoomScreen> {
                 Text(group.name),
                 Text(
                   '${group.memberCount} 位成員',
-                  style: const TextStyle(fontSize: 12, color: AppColors.muted, fontWeight: FontWeight.w400),
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: context.appColors.muted,
+                    fontWeight: FontWeight.w400,
+                  ),
                 ),
               ],
             ),
@@ -116,12 +130,25 @@ class _GroupRoomScreenState extends State<GroupRoomScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(group.name, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+              Text(
+                group.name,
+                style: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
               const SizedBox(height: 8),
-              Text('${group.memberCount} 位成員', style: const TextStyle(color: AppColors.muted)),
+              Text(
+                '${group.memberCount} 位成員',
+                style: TextStyle(color: context.appColors.muted),
+              ),
               if (group.description.isNotEmpty) ...[
                 const SizedBox(height: 16),
-                Text(group.description, textAlign: TextAlign.center, style: const TextStyle(height: 1.5)),
+                Text(
+                  group.description,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(height: 1.5),
+                ),
               ],
               const SizedBox(height: 28),
               ElevatedButton(

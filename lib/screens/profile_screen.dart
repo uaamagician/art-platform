@@ -24,7 +24,9 @@ class ProfileScreen extends StatelessWidget {
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (context) => const SettingsScreen()),
+                  MaterialPageRoute(
+                    builder: (context) => const SettingsScreen(),
+                  ),
                 ),
                 child: const Text('設定'),
               ),
@@ -37,20 +39,22 @@ class ProfileScreen extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.all(24),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: context.appColors.card,
                         borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: AppColors.line),
+                        border: Border.all(color: context.appColors.line),
                       ),
                       child: Column(
                         children: [
-                          const Text(
+                          Text(
                             '登入後即可管理你的作品與個人資訊',
-                            style: TextStyle(color: AppColors.muted),
+                            style: TextStyle(color: context.appColors.muted),
                           ),
                           const SizedBox(height: 16),
                           ElevatedButton(
                             onPressed: () => Navigator.of(context).push(
-                              MaterialPageRoute(builder: (context) => const LoginScreen()),
+                              MaterialPageRoute(
+                                builder: (context) => const LoginScreen(),
+                              ),
                             ),
                             child: const Text('使用 Google 登入'),
                           ),
@@ -60,8 +64,13 @@ class ProfileScreen extends StatelessWidget {
                     const SizedBox(height: 28),
                     const Padding(
                       padding: EdgeInsets.only(left: 4, bottom: 8),
-                      child: Text('內容設定',
-                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+                      child: Text(
+                        '內容設定',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
                     ),
                     const Card(child: ContentFilterSwitches()),
                   ],

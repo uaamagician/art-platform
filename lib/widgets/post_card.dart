@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../models/post.dart';
+import '../theme/app_theme.dart';
 
 class PostCard extends StatelessWidget {
   final Post post;
@@ -20,7 +21,7 @@ class PostCard extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
 
     if (styleLayout) {
-      return _buildStyleCard(colorScheme);
+      return _buildStyleCard(context);
     }
 
     return Card(
@@ -32,13 +33,13 @@ class PostCard extends StatelessWidget {
           children: [
             Stack(
               children: [
-                _buildCover(),
+                _buildCover(context),
                 Positioned(
                   top: 8,
                   left: 8,
                   child: Row(
                     children: [
-                      if (post.isNsfw) _badge('成人', Colors.red.shade400),
+                      if (post.isNsfw) _badge('成人', context.appColors.danger),
                       if (post.isNsfw && post.isAiGenerated)
                         const SizedBox(width: 4),
                       if (post.isAiGenerated) _badge('AI', Colors.blueGrey),
@@ -131,7 +132,7 @@ class PostCard extends StatelessWidget {
     );
   }
 
-  Widget _buildStyleCard(ColorScheme colorScheme) {
+  Widget _buildStyleCard(BuildContext context) {
     return Card(
       color: Colors.transparent,
       elevation: 0,
@@ -146,13 +147,13 @@ class PostCard extends StatelessWidget {
               borderRadius: BorderRadius.circular(10),
               child: Stack(
                 children: [
-                  _buildCover(aspectRatio: 0.9),
+                  _buildCover(context, aspectRatio: 0.9),
                   Positioned(
                     top: 8,
                     left: 8,
                     child: Row(
                       children: [
-                        if (post.isNsfw) _badge('成人', Colors.red.shade400),
+                        if (post.isNsfw) _badge('成人', context.appColors.danger),
                         if (post.isNsfw && post.isAiGenerated)
                           const SizedBox(width: 4),
                         if (post.isAiGenerated) _badge('AI', Colors.blueGrey),
@@ -190,7 +191,11 @@ class PostCard extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 6),
-                      Icon(Icons.favorite, size: 15, color: Colors.black87),
+                      Icon(
+                        Icons.favorite,
+                        size: 15,
+                        color: context.appColors.muted,
+                      ),
                       const SizedBox(width: 4),
                       Text(
                         '${post.likesCount}',
@@ -206,8 +211,8 @@ class PostCard extends StatelessWidget {
                           post.userName,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Color(0xFFAAA39E),
+                          style: TextStyle(
+                            color: context.appColors.muted,
                             fontSize: 12,
                           ),
                         ),
@@ -216,13 +221,13 @@ class PostCard extends StatelessWidget {
                       Icon(
                         Icons.chat_bubble_outline,
                         size: 14,
-                        color: Colors.black54,
+                        color: context.appColors.muted,
                       ),
                       const SizedBox(width: 4),
                       Text(
                         '${post.commentsCount}',
-                        style: const TextStyle(
-                          color: Color(0xFFAAA39E),
+                        style: TextStyle(
+                          color: context.appColors.muted,
                           fontSize: 12,
                         ),
                       ),
@@ -237,23 +242,33 @@ class PostCard extends StatelessWidget {
     );
   }
 
-  Widget _buildCover({double aspectRatio = 1.2}) {
+  Widget _buildCover(BuildContext context, {double aspectRatio = 1.2}) {
     final image = CachedNetworkImage(
       imageUrl: post.imageUrl,
       fit: BoxFit.cover,
       width: double.infinity,
       placeholder: (context, url) => Container(
-        color: Colors.grey.shade100,
+        color: context.appColors.fill,
         alignment: Alignment.center,
         child: const CircularProgressIndicator(strokeWidth: 2),
       ),
       errorWidget: (context, url, error) => Container(
-        color: Colors.grey.shade100,
+        color: context.appColors.fill,
         alignment: Alignment.center,
-        child: const Text('圖片載入失敗', style: TextStyle(color: Colors.grey)),
+        child: Text('圖片載入失敗', style: TextStyle(color: context.appColors.muted)),
       ),
     );
-    return AspectRatio(aspectRatio: aspectRatio, child: image);
+    return Container(
+      padding: const EdgeInsets.all(1.5),
+      decoration: BoxDecoration(
+        color: context.appColors.fillLine,
+        borderRadius: BorderRadius.circular(15),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(13),
+        child: AspectRatio(aspectRatio: aspectRatio, child: image),
+      ),
+    );
   }
 
   Widget _badge(String text, Color color) {

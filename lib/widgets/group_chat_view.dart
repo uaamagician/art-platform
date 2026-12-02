@@ -39,7 +39,8 @@ class _GroupChatViewState extends State<GroupChatView> {
       _controller.clear();
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('訊息送出失敗，請稍後再試')));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('訊息送出失敗，請稍後再試')));
       }
     } finally {
       if (mounted) setState(() => _sending = false);
@@ -52,8 +53,18 @@ class _GroupChatViewState extends State<GroupChatView> {
       builder: (context) => AlertDialog(
         title: const Text('刪除這則訊息？'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('取消')),
-          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('刪除')),
+          TextButton(
+            style: cancelButtonStyle(context),
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('取消'),
+          ),
+          TextButton(
+            style: TextButton.styleFrom(
+              foregroundColor: AppPalette.deleteColor,
+            ),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('刪除'),
+          ),
         ],
       ),
     );
@@ -62,7 +73,8 @@ class _GroupChatViewState extends State<GroupChatView> {
       await _service.deleteMessage(widget.group.id, message.id);
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('刪除失敗，請稍後再試')));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('刪除失敗，請稍後再試')));
       }
     }
   }
@@ -81,11 +93,15 @@ class _GroupChatViewState extends State<GroupChatView> {
               if (snapshot.hasError) {
                 return const Center(child: Text('讀取失敗，請確認網路連線'));
               }
-              if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+              if (!snapshot.hasData)
+                return const Center(child: CircularProgressIndicator());
               final messages = snapshot.data!;
               if (messages.isEmpty) {
-                return const Center(
-                  child: Text('還沒有訊息，說聲哈囉吧', style: TextStyle(color: AppColors.muted)),
+                return Center(
+                  child: Text(
+                    '還沒有訊息，說聲哈囉吧',
+                    style: TextStyle(color: context.appColors.muted),
+                  ),
                 );
               }
               return ListView.builder(
@@ -96,7 +112,9 @@ class _GroupChatViewState extends State<GroupChatView> {
                   final m = messages[index];
                   final mine = m.userId == me;
                   return GestureDetector(
-                    onLongPress: (mine || isOwner) ? () => _deleteMessage(m) : null,
+                    onLongPress: (mine || isOwner)
+                        ? () => _deleteMessage(m)
+                        : null,
                     child: _Bubble(message: m, mine: mine),
                   );
                 },
@@ -108,9 +126,9 @@ class _GroupChatViewState extends State<GroupChatView> {
           top: false,
           child: Container(
             padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              border: Border(top: BorderSide(color: AppColors.line)),
+            decoration: BoxDecoration(
+              color: context.appColors.panel,
+              border: Border(top: BorderSide(color: context.appColors.line)),
             ),
             child: Row(
               children: [
@@ -159,11 +177,13 @@ class _Bubble extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final bubble = Container(
-      constraints: BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.68),
+      constraints: BoxConstraints(
+        maxWidth: MediaQuery.of(context).size.width * 0.68,
+      ),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: mine ? scheme.primaryContainer : Colors.white,
-        border: mine ? null : Border.all(color: AppColors.line),
+        color: mine ? scheme.primaryContainer : context.appColors.card,
+        border: mine ? null : Border.all(color: context.appColors.line),
         borderRadius: BorderRadius.only(
           topLeft: const Radius.circular(18),
           topRight: const Radius.circular(18),
@@ -175,7 +195,7 @@ class _Bubble extends StatelessWidget {
     );
     final time = Text(
       timeAgo(message.createdAt),
-      style: const TextStyle(fontSize: 11, color: AppColors.muted),
+      style: TextStyle(fontSize: 11, color: context.appColors.muted),
     );
 
     if (mine) {
@@ -192,14 +212,18 @@ class _Bubble extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          UserAvatar(photoUrl: message.userPhotoUrl, name: message.userName, radius: 16),
+          UserAvatar(
+            photoUrl: message.userPhotoUrl,
+            name: message.userName,
+            radius: 16,
+          ),
           const SizedBox(width: 8),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 message.userName.isNotEmpty ? message.userName : '成員',
-                style: const TextStyle(fontSize: 12, color: AppColors.muted),
+                style: TextStyle(fontSize: 12, color: context.appColors.muted),
               ),
               const SizedBox(height: 2),
               bubble,

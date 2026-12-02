@@ -70,7 +70,7 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.paper,
+      backgroundColor: context.appColors.paper,
       appBar: AppBar(title: Text(widget.query)),
       body: _buildBody(),
     );
@@ -99,7 +99,7 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
     if (posts == null) return const Center(child: CircularProgressIndicator());
 
     return RefreshIndicator(
-      color: AppColors.vermilion,
+      color: context.appColors.vermilion,
       onRefresh: _load,
       child: ListenableBuilder(
         listenable: ContentFilterService.instance,
@@ -152,7 +152,7 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
                       ),
                     ),
                   ),
-                const Divider(height: 24, color: AppColors.line),
+                Divider(height: 24, color: context.appColors.line),
               ],
               const Padding(
                 padding: EdgeInsets.fromLTRB(20, 4, 20, 0),
@@ -169,7 +169,7 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
                       hidden > 0
                           ? '$hidden 件作品因內容篩選被隱藏'
                           : '找不到符合「${widget.query}」的作品',
-                      style: const TextStyle(color: AppColors.muted),
+                      style: TextStyle(color: context.appColors.muted),
                     ),
                   ),
                 )

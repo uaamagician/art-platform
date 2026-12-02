@@ -38,13 +38,18 @@ class _ConsultCreateScreenState extends State<ConsultCreateScreen> {
 
   Future<void> _pick() async {
     try {
-      final file = await ImagePicker().pickImage(source: ImageSource.gallery, imageQuality: 92);
+      final file = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 92,
+      );
       if (file == null) return;
       final bytes = await file.readAsBytes();
       if (bytes.length > _maxBytes) return _message('圖片超過 20MB');
       setState(() {
         _bytes = bytes;
-        _extension = file.name.contains('.') ? file.name.split('.').last.toLowerCase() : 'jpg';
+        _extension = file.name.contains('.')
+            ? file.name.split('.').last.toLowerCase()
+            : 'jpg';
       });
     } catch (_) {
       if (mounted) _message('無法取得圖片，請確認已允許存取相簿');
@@ -93,7 +98,10 @@ class _ConsultCreateScreenState extends State<ConsultCreateScreen> {
       appBar: AppBar(
         title: const Text('發布改圖諮詢'),
         actions: [
-          TextButton(onPressed: _submitting ? null : _submit, child: const Text('發布')),
+          TextButton(
+            onPressed: _submitting ? null : _submit,
+            child: const Text('發布'),
+          ),
         ],
         bottom: _submitting
             ? const PreferredSize(
@@ -113,7 +121,7 @@ class _ConsultCreateScreenState extends State<ConsultCreateScreen> {
               child: Container(
                 height: 260,
                 decoration: BoxDecoration(
-                  color: AppColors.tint,
+                  color: context.appColors.tint,
                   borderRadius: BorderRadius.circular(18),
                 ),
                 clipBehavior: Clip.antiAlias,
@@ -146,12 +154,16 @@ class _ConsultCreateScreenState extends State<ConsultCreateScreen> {
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: AppColors.tint,
+                color: context.appColors.tint,
                 borderRadius: BorderRadius.circular(16),
               ),
-              child: const Text(
+              child: Text(
                 '發布後，其他創作者可以直接用圖片或文字回覆你（蓋樓），也就是授權他們在你的作品上畫改圖草稿。',
-                style: TextStyle(fontSize: 12.5, height: 1.5, color: Color(0xFF5C544C)),
+                style: TextStyle(
+                  fontSize: 12.5,
+                  height: 1.5,
+                  color: context.appColors.sub,
+                ),
               ),
             ),
           ],

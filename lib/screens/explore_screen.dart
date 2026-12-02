@@ -125,7 +125,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: Container(
-        color: AppColors.paper,
+        color: context.appColors.paper,
         child: SafeArea(
           child: Column(
             children: [
@@ -143,10 +143,10 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   child: SegmentTabs(
                     labels: _tabs,
                     selected: _tab,
-                    backgroundColor: const Color(0xFFFFDCDD),
-                    selectedColor: const Color(0xFFFFA3A8),
-                    selectedTextColor: AppColors.ink,
-                    unselectedTextColor: const Color(0xFF665B5B),
+                    backgroundColor: context.appColors.tint,
+                    selectedColor: context.appColors.toggleSelected,
+                    selectedTextColor: context.appColors.onToggleSelected,
+                    unselectedTextColor: context.appColors.muted,
                     onChanged: (i) => setState(() {
                       _tab = i;
                       _visited.add(i);
@@ -189,31 +189,17 @@ class _ExploreScreenState extends State<ExploreScreen> {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            const Positioned(
-              top: 0,
-              left: 0,
-              right: 0,
-              height: coverHeight,
-              child: FadedCoverBackground(
-                assetPath: 'assets/images/explore_cover.png',
-              ),
-            ),
+            Positioned.fill(child: ColoredBox(color: context.appColors.paper)),
             Positioned(
               top: 7,
               left: 18,
               child: Text(
-                'Artisica',
+                'Huala',
                 style: TextStyle(
-                  color: AppColors.ink,
+                  color: context.appColors.ink,
                   fontFamily: 'serif',
                   fontSize: 38,
                   letterSpacing: 1.4,
-                  shadows: [
-                    Shadow(
-                      color: Colors.white.withValues(alpha: 0.6),
-                      blurRadius: 12,
-                    ),
-                  ],
                 ),
               ),
             ),
@@ -239,24 +225,25 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   prefixIcon: const Icon(Icons.search, size: 21),
                   suffixIcon: _showSearchHistory
                       ? TextButton(
+                          style: cancelButtonStyle(context),
                           onPressed: _searchFocus.unfocus,
                           child: const Text('取消'),
                         )
                       : null,
                   filled: true,
-                  fillColor: Colors.white,
+                  fillColor: context.appColors.card,
                   contentPadding: const EdgeInsets.symmetric(vertical: 10),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(24),
-                    borderSide: BorderSide.none,
+                    borderSide: BorderSide(color: context.appColors.fillLine),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(24),
-                    borderSide: BorderSide.none,
+                    borderSide: BorderSide(color: context.appColors.fillLine),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(24),
-                    borderSide: const BorderSide(color: Color(0xFFFFA3A8)),
+                    borderSide: BorderSide(color: context.appColors.primary),
                   ),
                 ),
                 onSubmitted: _openSearch,
@@ -297,12 +284,12 @@ class _ExploreScreenState extends State<ExploreScreen> {
               return ActionChip(
                 avatar: CircleAvatar(
                   radius: 12,
-                  backgroundColor: const Color(0xFFE9E9F8),
+                  backgroundColor: context.appColors.auxiliaryBg,
                   child: tag.thumbnailUrl.isEmpty
-                      ? const Icon(
+                      ? Icon(
                           Icons.tag,
                           size: 15,
-                          color: Color(0xFF5867E8),
+                          color: context.appColors.auxiliary,
                         )
                       : ClipOval(
                           child: CachedNetworkImage(
@@ -310,16 +297,16 @@ class _ExploreScreenState extends State<ExploreScreen> {
                             width: 24,
                             height: 24,
                             fit: BoxFit.cover,
-                            errorWidget: (context, url, error) => const Icon(
+                            errorWidget: (context, url, error) => Icon(
                               Icons.tag,
                               size: 15,
-                              color: Color(0xFF5867E8),
+                              color: context.appColors.auxiliary,
                             ),
                           ),
                         ),
                 ),
                 label: Text(tag.name),
-                backgroundColor: Colors.white,
+                backgroundColor: context.appColors.card,
                 visualDensity: VisualDensity.compact,
                 onPressed: () => _openSearch('#${tag.name}'),
               );
@@ -345,7 +332,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
       height: height,
       margin: const EdgeInsets.symmetric(horizontal: 14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.appColors.card,
         borderRadius: BorderRadius.circular(14),
         boxShadow: [
           BoxShadow(
@@ -363,11 +350,11 @@ class _ExploreScreenState extends State<ExploreScreen> {
               padding: const EdgeInsets.only(left: 14),
               child: Row(
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Text(
                       '最近搜尋',
                       style: TextStyle(
-                        color: AppColors.muted,
+                        color: context.appColors.muted,
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
                       ),
@@ -407,8 +394,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
                           : keyword.isEmpty
                           ? '尚無搜尋紀錄'
                           : '沒有符合的搜尋紀錄',
-                      style: const TextStyle(
-                        color: AppColors.muted,
+                      style: TextStyle(
+                        color: context.appColors.muted,
                         fontSize: 13,
                       ),
                     ),
@@ -422,10 +409,10 @@ class _ExploreScreenState extends State<ExploreScreen> {
                         height: 44,
                         child: ListTile(
                           dense: true,
-                          leading: const Icon(
+                          leading: Icon(
                             Icons.history,
                             size: 18,
-                            color: AppColors.muted,
+                            color: context.appColors.muted,
                           ),
                           title: Text(
                             query,
@@ -452,14 +439,6 @@ class _CategoryGrid extends StatefulWidget {
 }
 
 class _CategoryGridState extends State<_CategoryGrid> {
-  static const _tileColors = [
-    Color(0xFFF6E3DC),
-    Color(0xFFE2ECE4),
-    Color(0xFFE3E8F3),
-    Color(0xFFF3EBD5),
-    Color(0xFFEBE1F0),
-  ];
-
   late Future<List<String>> _future = CategoryService().names();
 
   @override
@@ -503,7 +482,9 @@ class _CategoryGridState extends State<_CategoryGrid> {
             final name = names[index];
             final coverAsset = categoryCoverAssets[name];
             return Material(
-              color: _tileColors[index % _tileColors.length],
+              color: context
+                  .appColors
+                  .tileTints[index % context.appColors.tileTints.length],
               borderRadius: BorderRadius.circular(20),
               clipBehavior: Clip.antiAlias,
               child: InkWell(
@@ -531,10 +512,12 @@ class _CategoryGridState extends State<_CategoryGrid> {
                           style: TextStyle(
                             fontSize: 17,
                             fontWeight: FontWeight.w800,
-                            color: AppColors.ink,
+                            color: context.appColors.ink,
                             shadows: [
                               Shadow(
-                                color: Colors.white.withValues(alpha: 0.8),
+                                color: context.appColors.paper.withValues(
+                                  alpha: 0.8,
+                                ),
                                 blurRadius: 10,
                               ),
                             ],

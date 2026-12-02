@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
 
 import '../models/post.dart';
 import '../screens/post_detail_screen.dart';
@@ -42,31 +41,46 @@ class PostFeedList extends StatelessWidget {
               Center(
                 child: Text(
                   hidden > 0 ? '$hidden 件作品因內容篩選被隱藏' : emptyText,
-                  style: const TextStyle(color: AppColors.muted),
+                  style: TextStyle(color: context.appColors.muted),
                 ),
               ),
             ],
           );
         } else if (filter.homeTwoColumn) {
-          list = MasonryGridView.count(
-            controller: controller,
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: EdgeInsets.fromLTRB(
-              6,
-              6,
-              6,
-              MediaQuery.paddingOf(context).bottom + 16,
-            ),
-            crossAxisCount: 2,
-            mainAxisSpacing: 8,
-            crossAxisSpacing: 8,
-            itemCount: visible.length,
-            itemBuilder: (context, index) {
-              final post = visible[index];
-              return FeedPostTile(
-                key: ValueKey(post.id),
-                post: post,
-                onTap: () => _open(context, post),
+          list = LayoutBuilder(
+            builder: (context, constraints) {
+              const horizontalPadding = 6.0;
+              const crossAxisSpacing = 8.0;
+              const tileDetailsHeight = 132.0;
+              final tileWidth =
+                  (constraints.maxWidth -
+                      horizontalPadding * 2 -
+                      crossAxisSpacing) /
+                  2;
+              return GridView.builder(
+                controller: controller,
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: EdgeInsets.fromLTRB(
+                  horizontalPadding,
+                  horizontalPadding,
+                  horizontalPadding,
+                  MediaQuery.paddingOf(context).bottom + 16,
+                ),
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  mainAxisSpacing: 8,
+                  crossAxisSpacing: crossAxisSpacing,
+                  mainAxisExtent: tileWidth + tileDetailsHeight,
+                ),
+                itemCount: visible.length,
+                itemBuilder: (context, index) {
+                  final post = visible[index];
+                  return FeedPostTile(
+                    key: ValueKey(post.id),
+                    post: post,
+                    onTap: () => _open(context, post),
+                  );
+                },
               );
             },
           );
@@ -87,7 +101,7 @@ class PostFeedList extends StatelessWidget {
         }
 
         return RefreshIndicator(
-          color: AppColors.vermilion,
+          color: context.appColors.vermilion,
           onRefresh: onRefresh,
           child: list,
         );

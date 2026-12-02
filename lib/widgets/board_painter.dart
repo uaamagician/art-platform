@@ -29,18 +29,29 @@ class BoardPainter extends CustomPainter {
     for (final stroke in strokes) {
       final points = <Offset>[
         for (var i = 0; i + 1 < stroke.points.length; i += 2)
-          Offset(stroke.points[i] * size.width, stroke.points[i + 1] * size.height),
+          Offset(
+            stroke.points[i] * size.width,
+            stroke.points[i + 1] * size.height,
+          ),
       ];
       _drawStroke(canvas, points, Color(stroke.color), stroke.width * scale);
     }
 
     if (currentPoints.isNotEmpty) {
-      final points = [for (final p in currentPoints) Offset(p.dx * size.width, p.dy * size.height)];
+      final points = [
+        for (final p in currentPoints)
+          Offset(p.dx * size.width, p.dy * size.height),
+      ];
       _drawStroke(canvas, points, currentColor, currentWidth * scale);
     }
   }
 
-  void _drawStroke(Canvas canvas, List<Offset> points, Color color, double width) {
+  void _drawStroke(
+    Canvas canvas,
+    List<Offset> points,
+    Color color,
+    double width,
+  ) {
     if (points.isEmpty) return;
     if (points.length == 1) {
       canvas.drawCircle(points.first, width / 2, Paint()..color = color);
@@ -71,10 +82,15 @@ class BoardPainter extends CustomPainter {
 }
 
 /// Renders the whiteboard to a PNG (3:4, white background) for publishing as a post.
-Future<Uint8List> renderBoardPng(List<Stroke> strokes, {int width = 1200, int height = 1600}) async {
+Future<Uint8List> renderBoardPng(
+  List<Stroke> strokes, {
+  int width = 1200,
+  int height = 1600,
+}) async {
   final recorder = ui.PictureRecorder();
   final canvas = Canvas(recorder);
-  BoardPainter(strokes: strokes).paint(canvas, Size(width.toDouble(), height.toDouble()));
+  BoardPainter(strokes: strokes)
+      .paint(canvas, Size(width.toDouble(), height.toDouble()));
   final image = await recorder.endRecording().toImage(width, height);
   final data = await image.toByteData(format: ui.ImageByteFormat.png);
   image.dispose();

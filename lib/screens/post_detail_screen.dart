@@ -48,7 +48,8 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
   }
 
   void _showMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> _sendComment() async {
@@ -81,10 +82,14 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
         title: const Text('刪除留言？'),
         actions: [
           TextButton(
+            style: cancelButtonStyle(context),
             onPressed: () => Navigator.pop(context, false),
             child: const Text('取消'),
           ),
           TextButton(
+            style: TextButton.styleFrom(
+              foregroundColor: AppPalette.deleteColor,
+            ),
             onPressed: () => Navigator.pop(context, true),
             child: const Text('刪除'),
           ),
@@ -111,13 +116,22 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (isOwner) ...[
-              ListTile(title: const Text('編輯作品'), onTap: () => Navigator.pop(context, 'edit')),
               ListTile(
-                title: const Text('刪除作品', style: TextStyle(color: AppColors.vermilion)),
+                title: const Text('編輯作品'),
+                onTap: () => Navigator.pop(context, 'edit'),
+              ),
+              ListTile(
+                title: Text(
+                  '刪除作品',
+                  style: const TextStyle(color: AppPalette.deleteColor),
+                ),
                 onTap: () => Navigator.pop(context, 'delete'),
               ),
             ] else
-              ListTile(title: const Text('檢舉作品'), onTap: () => Navigator.pop(context, 'report')),
+              ListTile(
+                title: const Text('檢舉作品'),
+                onTap: () => Navigator.pop(context, 'report'),
+              ),
             const SizedBox(height: 8),
           ],
         ),
@@ -138,8 +152,18 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
             title: const Text('刪除這件作品？'),
             content: const Text('作品、圖片與留言都會一併移除，無法復原。'),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('取消')),
-              TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('刪除')),
+              TextButton(
+                style: cancelButtonStyle(context),
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('取消'),
+              ),
+              TextButton(
+                style: TextButton.styleFrom(
+                  foregroundColor: AppPalette.deleteColor,
+                ),
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('刪除'),
+              ),
             ],
           ),
         );
@@ -153,7 +177,14 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
       case 'report':
         await reportWithFeedback(
           context,
-          reasons: const ['成人內容未標示', 'AI 內容未標示', '侵權或抄襲', '垃圾訊息或廣告', '騷擾或不當內容', '其他'],
+          reasons: const [
+            '成人內容未標示',
+            'AI 內容未標示',
+            '侵權或抄襲',
+            '垃圾訊息或廣告',
+            '騷擾或不當內容',
+            '其他',
+          ],
           submit: (reason) => _postService.report(
             'post',
             post.id,
@@ -168,7 +199,8 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     await SharePlus.instance.share(
       ShareParams(
         subject: post.title,
-        text: '${post.title}｜${post.userName} 在 Art-Platform 發布的作品\n${post.imageUrl}',
+        text:
+            '${post.title}｜${post.userName} 在 Art-Platform 發布的作品\n${post.imageUrl}',
       ),
     );
   }
@@ -208,16 +240,26 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                     const SizedBox(height: 16),
                     Text(
                       post.title,
-                      style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800, height: 1.3),
+                      style: const TextStyle(
+                        fontSize: 21,
+                        fontWeight: FontWeight.w800,
+                        height: 1.3,
+                      ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       timeAgo(post.createdAt),
-                      style: const TextStyle(fontSize: 12.5, color: AppColors.muted),
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: context.appColors.muted,
+                      ),
                     ),
                     if (post.description.isNotEmpty) ...[
                       const SizedBox(height: 8),
-                      Text(post.description, style: const TextStyle(height: 1.5)),
+                      Text(
+                        post.description,
+                        style: const TextStyle(height: 1.5),
+                      ),
                     ],
                     const SizedBox(height: 12),
                     _buildLabels(post),
@@ -232,7 +274,10 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                     const SizedBox(height: 16),
                     Text(
                       '留言 ${post.commentsCount}',
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                     const SizedBox(height: 8),
                     _buildComments(post),
@@ -257,7 +302,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
 
     return Container(
       height: height,
-      color: Colors.grey.shade100,
+      color: context.appColors.fill,
       child: Stack(
         children: [
           PageView.builder(
@@ -267,14 +312,16 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
             itemBuilder: (context, i) => GestureDetector(
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute(
-                  builder: (context) => ImageViewerScreen(imageUrls: urls, initialIndex: i),
+                  builder: (context) =>
+                      ImageViewerScreen(imageUrls: urls, initialIndex: i),
                 ),
               ),
               child: CachedNetworkImage(
                 imageUrl: urls[i],
                 fit: BoxFit.contain,
-                placeholder: (context, url) =>
-                    const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+                placeholder: (context, url) => const Center(
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
                 errorWidget: (context, url, error) =>
                     const Center(child: Text('圖片載入失敗')),
               ),
@@ -287,7 +334,10 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
               right: 0,
               child: Center(
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 5,
+                  ),
                   decoration: BoxDecoration(
                     color: Colors.black38,
                     borderRadius: BorderRadius.circular(12),
@@ -301,7 +351,9 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                         margin: const EdgeInsets.symmetric(horizontal: 3),
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: i == _imageIndex ? Colors.white : Colors.white54,
+                          color: i == _imageIndex
+                              ? Colors.white
+                              : Colors.white54,
                         ),
                       );
                     }),
@@ -318,23 +370,24 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
 
   Widget _buildLabels(Post post) {
     Chip labelChip(String text, Color color) => Chip(
-          label: Text(text, style: TextStyle(color: color, fontSize: 12)),
-          backgroundColor: color.withValues(alpha: 0.1),
-          visualDensity: VisualDensity.compact,
-        );
+      label: Text(text, style: TextStyle(color: color, fontSize: 12)),
+      backgroundColor: color.withValues(alpha: 0.1),
+      visualDensity: VisualDensity.compact,
+    );
 
     return Wrap(
       spacing: 8,
       runSpacing: 4,
       children: [
-        if (post.isNsfw) labelChip('成人內容', Colors.red.shade600),
+        if (post.isNsfw) labelChip('成人內容', context.appColors.danger),
         if (post.isAiGenerated) labelChip('AI 生成', Colors.blueGrey.shade600),
         if (post.category.isNotEmpty)
           ActionChip(
             label: Text(post.category),
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(
-                builder: (context) => CategoryPostsScreen(category: post.category),
+                builder: (context) =>
+                    CategoryPostsScreen(category: post.category),
               ),
             ),
           ),
@@ -385,16 +438,19 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('附件（圖層檔）', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+        const Text(
+          '附件（圖層檔）',
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+        ),
         const SizedBox(height: 8),
         for (final attachment in post.attachments)
           Container(
             margin: const EdgeInsets.only(bottom: 8),
             padding: const EdgeInsets.only(left: 12),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: context.appColors.card,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.grey.shade200),
+              border: Border.all(color: context.appColors.line),
             ),
             child: Row(
               children: [
@@ -402,10 +458,17 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(attachment.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                      Text(
+                        attachment.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                       Text(
                         formatFileSize(attachment.size),
-                        style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: context.appColors.muted,
+                        ),
                       ),
                     ],
                   ),
@@ -430,7 +493,10 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
           return Padding(
             padding: const EdgeInsets.symmetric(vertical: 24),
             child: Center(
-              child: Text('還沒有留言，來當第一個吧', style: TextStyle(color: Colors.grey.shade600)),
+              child: Text(
+                '還沒有留言，來當第一個吧',
+                style: TextStyle(color: context.appColors.muted),
+              ),
             ),
           );
         }
@@ -441,7 +507,8 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
               _CommentTile(
                 comment: comment,
                 isAuthor: comment.userId == post.userId,
-                canDelete: me != null && (me == comment.userId || me == post.userId),
+                canDelete:
+                    me != null && (me == comment.userId || me == post.userId),
                 onDelete: () => _confirmDeleteComment(comment),
               ),
           ],
@@ -458,7 +525,7 @@ class _PostDetailScreenState extends State<PostDetailScreen> {
         padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
         decoration: BoxDecoration(
           color: Theme.of(context).scaffoldBackgroundColor,
-          border: Border(top: BorderSide(color: Colors.grey.shade200)),
+          border: Border(top: BorderSide(color: context.appColors.line)),
         ),
         child: Row(
           children: [
@@ -547,27 +614,39 @@ class _CommentTile extends StatelessWidget {
                         comment.userName,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 13,
+                        ),
                       ),
                     ),
                     if (isAuthor) ...[
                       const SizedBox(width: 6),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 1,
+                        ),
                         decoration: BoxDecoration(
                           color: colorScheme.primary,
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
                           '創作者',
-                          style: TextStyle(fontSize: 10, color: colorScheme.onPrimary),
+                          style: TextStyle(
+                            fontSize: 10,
+                            color: colorScheme.onPrimary,
+                          ),
                         ),
                       ),
                     ],
                     const SizedBox(width: 8),
                     Text(
                       timeAgo(comment.createdAt),
-                      style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: context.appColors.muted,
+                      ),
                     ),
                   ],
                 ),
@@ -582,7 +661,7 @@ class _CommentTile extends StatelessWidget {
               style: TextButton.styleFrom(
                 minimumSize: const Size(0, 32),
                 padding: const EdgeInsets.symmetric(horizontal: 8),
-                foregroundColor: Colors.grey.shade600,
+                foregroundColor: AppPalette.deleteColor,
               ),
               child: const Text('刪除', style: TextStyle(fontSize: 12)),
             ),
@@ -635,12 +714,9 @@ class _ToggleActionButtonState extends State<_ToggleActionButton> {
       if (mounted) setState(() => _active = false);
       return;
     }
-    _stateSub = widget.stateStream(user.uid).listen(
-      (active) {
-        if (mounted) setState(() => _active = active);
-      },
-      onError: (_) {},
-    );
+    _stateSub = widget.stateStream(user.uid).listen((active) {
+      if (mounted) setState(() => _active = active);
+    }, onError: (_) {});
   }
 
   Future<void> _tap() async {
@@ -655,9 +731,8 @@ class _ToggleActionButtonState extends State<_ToggleActionButton> {
       await widget.onToggle(user.uid, _active);
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('操作失敗，請稍後再試')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('操作失敗，請稍後再試')));
       }
     } finally {
       if (mounted) setState(() => _busy = false);

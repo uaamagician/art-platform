@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_theme.dart';
+
 /// Single text field dialog. The dialog owns its controller, so it is disposed only after
 /// the closing animation has finished. Returns the trimmed text, or null when cancelled.
 Future<String?> showTextPrompt(
@@ -42,8 +44,9 @@ class _TextPromptDialog extends StatefulWidget {
 }
 
 class _TextPromptDialogState extends State<_TextPromptDialog> {
-  late final TextEditingController _controller =
-      TextEditingController(text: widget.initialText);
+  late final TextEditingController _controller = TextEditingController(
+    text: widget.initialText,
+  );
 
   @override
   void dispose() {
@@ -62,7 +65,11 @@ class _TextPromptDialogState extends State<_TextPromptDialog> {
         decoration: InputDecoration(hintText: widget.hint),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('取消')),
+        TextButton(
+          style: cancelButtonStyle(context),
+          onPressed: () => Navigator.pop(context),
+          child: const Text('取消'),
+        ),
         TextButton(
           onPressed: () => Navigator.pop(context, _controller.text.trim()),
           child: Text(widget.confirmLabel),
@@ -73,7 +80,9 @@ class _TextPromptDialogState extends State<_TextPromptDialog> {
 }
 
 /// Name + description for a new group. Returns null when cancelled.
-Future<({String name, String description})?> showCreateGroupDialog(BuildContext context) {
+Future<({String name, String description})?> showCreateGroupDialog(
+  BuildContext context,
+) {
   return showDialog<({String name, String description})>(
     context: context,
     builder: (context) => const _CreateGroupDialog(),
@@ -116,17 +125,24 @@ class _CreateGroupDialogState extends State<_CreateGroupDialog> {
             controller: _description,
             maxLines: 3,
             maxLength: 200,
-            decoration: const InputDecoration(labelText: '簡介（選填）', alignLabelWithHint: true),
+            decoration: const InputDecoration(
+              labelText: '簡介（選填）',
+              alignLabelWithHint: true,
+            ),
           ),
         ],
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('取消')),
         TextButton(
-          onPressed: () => Navigator.pop(
-            context,
-            (name: _name.text.trim(), description: _description.text.trim()),
-          ),
+          style: cancelButtonStyle(context),
+          onPressed: () => Navigator.pop(context),
+          child: const Text('取消'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(context, (
+            name: _name.text.trim(),
+            description: _description.text.trim(),
+          )),
           child: const Text('建立'),
         ),
       ],

@@ -46,7 +46,9 @@ class UserAvatar extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         border: Border.all(
-          color: (ringColor ?? AppColors.vermilion).withValues(alpha: 0.4),
+          color: (ringColor ?? context.appColors.vermilion).withValues(
+            alpha: 0.4,
+          ),
           width: radius > 30 ? 2 : 1.5,
         ),
       ),

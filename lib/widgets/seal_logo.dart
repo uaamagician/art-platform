@@ -15,7 +15,7 @@ class SealLogo extends StatelessWidget {
       height: size,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: AppColors.vermilion,
+        color: context.appColors.vermilion,
         borderRadius: BorderRadius.circular(size * 0.22),
       ),
       child: Text(

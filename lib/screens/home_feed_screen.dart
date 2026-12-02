@@ -42,7 +42,9 @@ class HomeFeedScreenState extends State<HomeFeedScreen> {
   @override
   void initState() {
     super.initState();
-    _authSub = FirebaseAuth.instance.authStateChanges().listen((_) => refresh());
+    _authSub = FirebaseAuth.instance.authStateChanges().listen(
+      (_) => refresh(),
+    );
     UserStores.following.addListener(_onFollowingChanged);
   }
 
@@ -141,7 +143,9 @@ class HomeFeedScreenState extends State<HomeFeedScreen> {
             border: Border(
               bottom: BorderSide(
                 width: 2,
-                color: selected ? colorScheme.primary : Colors.transparent,
+                color: selected
+                    ? context.appColors.auxiliary
+                    : Colors.transparent,
               ),
             ),
           ),
@@ -150,7 +154,7 @@ class HomeFeedScreenState extends State<HomeFeedScreen> {
             style: TextStyle(
               fontSize: 17,
               fontWeight: selected ? FontWeight.bold : FontWeight.normal,
-              color: selected ? colorScheme.onSurface : AppColors.muted,
+              color: selected ? colorScheme.onSurface : context.appColors.muted,
             ),
           ),
         ),
@@ -198,9 +202,7 @@ class HomeFeedScreenState extends State<HomeFeedScreen> {
       posts: _posts ?? const [],
       controller: _scrollController,
       onRefresh: () => refresh(silent: true),
-      emptyText: widget.mode == FeedMode.following
-          ? '追蹤的創作者還沒有新作品'
-          : '目前還沒有作品',
+      emptyText: widget.mode == FeedMode.following ? '追蹤的創作者還沒有新作品' : '目前還沒有作品',
     );
   }
 }
@@ -227,7 +229,7 @@ class _MessageView extends StatelessWidget {
             Text(
               text,
               textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.grey.shade700, height: 1.5),
+              style: TextStyle(color: context.appColors.sub, height: 1.5),
             ),
             const SizedBox(height: 16),
             ElevatedButton(onPressed: onAction, child: Text(actionLabel)),

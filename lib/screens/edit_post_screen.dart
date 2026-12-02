@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/post.dart';
 import '../services/category_service.dart';
 import '../services/post_service.dart';
+import '../theme/app_theme.dart';
 import '../widgets/tag_editor.dart';
 
 /// Edit the text fields of your own post (images and safety labels stay as published).
@@ -18,7 +19,9 @@ class EditPostScreen extends StatefulWidget {
 
 class _EditPostScreenState extends State<EditPostScreen> {
   late final _title = TextEditingController(text: widget.post.title);
-  late final _description = TextEditingController(text: widget.post.description);
+  late final _description = TextEditingController(
+    text: widget.post.description,
+  );
   late final Future<List<String>> _categories = CategoryService().names();
   late String _category = widget.post.category;
   late List<String> _tags = List.of(widget.post.tags);
@@ -35,11 +38,13 @@ class _EditPostScreenState extends State<EditPostScreen> {
     FocusScope.of(context).unfocus();
     final title = _title.text.trim();
     if (title.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('請輸入標題')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('請輸入標題')));
       return;
     }
     if (_category.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('請選擇分類')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('請選擇分類')));
       return;
     }
     setState(() => _saving = true);
@@ -54,7 +59,8 @@ class _EditPostScreenState extends State<EditPostScreen> {
       if (mounted) Navigator.of(context).pop(true);
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('儲存失敗，請稍後再試')));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('儲存失敗，請稍後再試')));
       }
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -67,7 +73,10 @@ class _EditPostScreenState extends State<EditPostScreen> {
       appBar: AppBar(
         title: const Text('編輯作品'),
         actions: [
-          TextButton(onPressed: _saving ? null : _save, child: const Text('儲存')),
+          TextButton(
+            onPressed: _saving ? null : _save,
+            child: const Text('儲存'),
+          ),
         ],
         bottom: _saving
             ? const PreferredSize(
@@ -92,7 +101,10 @@ class _EditPostScreenState extends State<EditPostScreen> {
               controller: _description,
               maxLines: 6,
               maxLength: 2000,
-              decoration: const InputDecoration(labelText: '作品描述', alignLabelWithHint: true),
+              decoration: const InputDecoration(
+                labelText: '作品描述',
+                alignLabelWithHint: true,
+              ),
             ),
             const SizedBox(height: 16),
             const Text('分類', style: TextStyle(fontWeight: FontWeight.w800)),
@@ -101,7 +113,9 @@ class _EditPostScreenState extends State<EditPostScreen> {
               future: _categories,
               builder: (context, snapshot) {
                 if (!snapshot.hasData) {
-                  return snapshot.hasError ? const Text('分類載入失敗') : const LinearProgressIndicator();
+                  return snapshot.hasError
+                      ? const Text('分類載入失敗')
+                      : const LinearProgressIndicator();
                 }
                 return Wrap(
                   spacing: 8,
@@ -121,11 +135,14 @@ class _EditPostScreenState extends State<EditPostScreen> {
             const SizedBox(height: 20),
             const Text('標籤', style: TextStyle(fontWeight: FontWeight.w800)),
             const SizedBox(height: 8),
-            TagEditor(tags: _tags, onChanged: (tags) => setState(() => _tags = tags)),
+            TagEditor(
+              tags: _tags,
+              onChanged: (tags) => setState(() => _tags = tags),
+            ),
             const SizedBox(height: 24),
-            const Text(
+            Text(
               '圖片、成人內容與 AI 生成標籤在發布後無法修改。',
-              style: TextStyle(fontSize: 12.5, color: Color(0xFF8A8178)),
+              style: TextStyle(fontSize: 12.5, color: context.appColors.muted),
             ),
           ],
         ),

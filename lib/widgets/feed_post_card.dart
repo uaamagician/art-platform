@@ -19,12 +19,12 @@ class FeedPostCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.fromLTRB(14, 7, 14, 7),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.appColors.card,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: AppColors.line),
+        border: Border.all(color: context.appColors.line),
         boxShadow: [
           BoxShadow(
-            color: AppColors.ink.withValues(alpha: 0.06),
+            color: context.appColors.ink.withValues(alpha: 0.06),
             blurRadius: 24,
             offset: const Offset(0, 10),
           ),
@@ -45,14 +45,21 @@ class FeedPostCard extends StatelessWidget {
               children: [
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 10),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(16),
-                    child: _buildArtwork(),
+                  child: Container(
+                    padding: const EdgeInsets.all(1.5),
+                    decoration: BoxDecoration(
+                      color: context.appColors.fillLine,
+                      borderRadius: BorderRadius.circular(17),
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(15),
+                      child: _buildArtwork(context),
+                    ),
                   ),
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-                  child: _buildDetails(),
+                  child: _buildDetails(context),
                 ),
               ],
             ),
@@ -62,21 +69,21 @@ class FeedPostCard extends StatelessWidget {
     );
   }
 
-  Widget _buildArtwork() {
+  Widget _buildArtwork(BuildContext context) {
     final ratio = (post.aspectRatio ?? 1.0).clamp(0.75, 1.4).toDouble();
     final image = CachedNetworkImage(
       imageUrl: post.imageUrl,
       fit: BoxFit.cover,
       width: double.infinity,
       placeholder: (context, url) => Container(
-        color: AppColors.tint,
+        color: context.appColors.tint,
         alignment: Alignment.center,
         child: const CircularProgressIndicator(strokeWidth: 2),
       ),
       errorWidget: (context, url, error) => Container(
-        color: AppColors.tint,
+        color: context.appColors.tint,
         alignment: Alignment.center,
-        child: const Text('圖片載入失敗', style: TextStyle(color: AppColors.muted)),
+        child: Text('圖片載入失敗', style: TextStyle(color: context.appColors.muted)),
       ),
     );
 
@@ -88,7 +95,7 @@ class FeedPostCard extends StatelessWidget {
           left: 10,
           child: Row(
             children: [
-              if (post.isNsfw) _pill('成人', Colors.red.shade400),
+              if (post.isNsfw) _pill('成人', context.appColors.danger),
               if (post.isNsfw && post.isAiGenerated) const SizedBox(width: 6),
               if (post.isAiGenerated) _pill('AI', Colors.blueGrey.shade600),
             ],
@@ -98,7 +105,10 @@ class FeedPostCard extends StatelessWidget {
           Positioned(
             top: 10,
             right: 10,
-            child: _pill('${post.imageUrls.length} 張', Colors.black.withValues(alpha: 0.5)),
+            child: _pill(
+              '${post.imageUrls.length} 張',
+              Colors.black.withValues(alpha: 0.5),
+            ),
           ),
         if (post.category.isNotEmpty)
           Positioned(
@@ -110,7 +120,7 @@ class FeedPostCard extends StatelessWidget {
     );
   }
 
-  Widget _buildDetails() {
+  Widget _buildDetails(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -118,7 +128,11 @@ class FeedPostCard extends StatelessWidget {
           post.title,
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, height: 1.3),
+          style: const TextStyle(
+            fontSize: 17,
+            fontWeight: FontWeight.w700,
+            height: 1.3,
+          ),
         ),
         if (post.description.isNotEmpty) ...[
           const SizedBox(height: 6),
@@ -126,7 +140,11 @@ class FeedPostCard extends StatelessWidget {
             post.description,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 14, height: 1.45, color: Color(0xFF5C544C)),
+            style: TextStyle(
+              fontSize: 14,
+              height: 1.45,
+              color: context.appColors.sub,
+            ),
           ),
         ],
         if (post.tags.isNotEmpty) ...[
@@ -135,10 +153,10 @@ class FeedPostCard extends StatelessWidget {
             post.tags.map((t) => '#$t').join('  '),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w600,
-              color: AppColors.vermilion,
+              color: context.appColors.vermilion,
             ),
           ),
         ],
@@ -147,24 +165,49 @@ class FeedPostCard extends StatelessWidget {
           children: [
             FeedLikeButton(post: post),
             const SizedBox(width: 10),
-            Text('留言 ${post.commentsCount}', style: _footerStyle),
+            Tooltip(
+              message: '留言 ${post.commentsCount}',
+              child: Semantics(
+                label: '留言 ${post.commentsCount}',
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.chat_bubble_outline,
+                      size: 15,
+                      color: context.appColors.muted,
+                    ),
+                    const SizedBox(width: 4),
+                    Text('${post.commentsCount}', style: _footerStyle(context)),
+                  ],
+                ),
+              ),
+            ),
             const Spacer(),
-            Text(timeAgo(post.createdAt), style: _footerStyle),
+            Text(timeAgo(post.createdAt), style: _footerStyle(context)),
           ],
         ),
       ],
     );
   }
 
-  static const _footerStyle = TextStyle(fontSize: 12.5, color: AppColors.muted);
+  TextStyle _footerStyle(BuildContext context) =>
+      TextStyle(fontSize: 12.5, color: context.appColors.muted);
 
   Widget _pill(String text, Color color) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(20)),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(20),
+      ),
       child: Text(
         text,
-        style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w500),
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 12,
+          fontWeight: FontWeight.w500,
+        ),
       ),
     );
   }

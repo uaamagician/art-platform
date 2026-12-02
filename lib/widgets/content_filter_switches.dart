@@ -30,11 +30,14 @@ class ContentFilterSwitches extends StatelessWidget {
               onChanged: filter.setShowAi,
             ),
             if (AuthService().currentUser == null)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.fromLTRB(16, 4, 16, 8),
                 child: Text(
                   '登入後設定會儲存到你的帳號',
-                  style: TextStyle(color: AppColors.muted, fontSize: 12),
+                  style: TextStyle(
+                    color: context.appColors.muted,
+                    fontSize: 12,
+                  ),
                 ),
               ),
           ],

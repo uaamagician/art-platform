@@ -19,10 +19,10 @@ class MessageView extends StatelessWidget {
 
   /// The shared "load failed" state used by every list page.
   const MessageView.loadError({super.key, required VoidCallback onRetry})
-      : text = '讀取失敗，請確認網路連線',
-        detail = null,
-        actionLabel = '重試',
-        onAction = onRetry;
+    : text = '讀取失敗，請確認網路連線',
+      detail = null,
+      actionLabel = '重試',
+      onAction = onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -35,14 +35,14 @@ class MessageView extends StatelessWidget {
             Text(
               text,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: AppColors.sub, height: 1.5),
+              style: TextStyle(color: context.appColors.sub, height: 1.5),
             ),
             if (detail != null) ...[
               const SizedBox(height: 4),
               Text(
                 detail!,
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: AppColors.faint, height: 1.5),
+                style: TextStyle(color: context.appColors.faint, height: 1.5),
               ),
             ],
             if (actionLabel != null) ...[

@@ -2,6 +2,8 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 
+import '../theme/app_theme.dart';
+
 class FadedCoverBackground extends StatelessWidget {
   const FadedCoverBackground({
     super.key,
@@ -37,17 +39,25 @@ class FadedCoverBackground extends StatelessWidget {
     0,
   ]);
 
-  Widget _cover() => ColorFiltered(
-    colorFilter: _saturation,
-    child: Image.asset(
+  Widget _cover() {
+    Widget image = Image.asset(
       assetPath,
       fit: BoxFit.cover,
       alignment: Alignment.center,
-    ),
-  );
+    );
+    image = ColorFiltered(
+      colorFilter: ColorFilter.mode(
+        Colors.white.withValues(alpha: 0.15),
+        BlendMode.screen,
+      ),
+      child: image,
+    );
+    return ColorFiltered(colorFilter: _saturation, child: image);
+  }
 
   @override
   Widget build(BuildContext context) {
+    final surface = context.appColors.paper;
     return ClipRect(
       child: Stack(
         fit: StackFit.expand,
@@ -70,17 +80,17 @@ class FadedCoverBackground extends StatelessWidget {
               ),
             ),
           if (fadeToColor)
-            const Positioned.fill(
+            Positioned.fill(
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: [
-                      Color(0x11FFF0F0),
-                      Color(0x33FFF0F0),
-                      Color(0x55FFF0F0),
-                      Color(0xFFFFF0F0),
+                      surface.withValues(alpha: 0.07),
+                      surface.withValues(alpha: 0.2),
+                      surface.withValues(alpha: 0.4),
+                      surface,
                     ],
                     stops: [0, 0.45, 0.78, 1],
                   ),

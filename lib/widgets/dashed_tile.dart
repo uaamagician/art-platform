@@ -12,32 +12,36 @@ class DashedTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return CustomPaint(
-      foregroundPainter: const _DashedBorderPainter(),
+      foregroundPainter: _DashedBorderPainter(context.appColors.fillLine),
       child: Container(
         width: size,
         height: size,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: AppColors.card,
+          color: context.appColors.card,
           borderRadius: BorderRadius.circular(12),
         ),
-        child: Text(label, style: const TextStyle(color: AppColors.sub)),
+        child: Text(label, style: TextStyle(color: context.appColors.sub)),
       ),
     );
   }
 }
 
 class _DashedBorderPainter extends CustomPainter {
-  const _DashedBorderPainter();
+  final Color color;
+
+  const _DashedBorderPainter(this.color);
 
   @override
   void paint(Canvas canvas, Size size) {
     final outline = Path()
-      ..addRRect(RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(12)));
+      ..addRRect(
+        RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(12)),
+      );
     final pen = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.4
-      ..color = AppColors.fillLine;
+      ..color = color;
 
     for (final metric in outline.computeMetrics()) {
       for (var start = 0.0; start < metric.length; start += 11) {
@@ -47,5 +51,6 @@ class _DashedBorderPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _DashedBorderPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _DashedBorderPainter oldDelegate) =>
+      oldDelegate.color != color;
 }

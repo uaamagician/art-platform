@@ -32,18 +32,23 @@ class AuthorHeader extends StatelessWidget {
               onTap: post.userId.isEmpty
                   ? null
                   : () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (context) => UserProfileScreen(
-                            uid: post.userId,
-                            fallbackName: post.userName,
-                            fallbackPhoto: post.userPhotoUrl,
-                            fallbackBio: post.userBio,
-                          ),
+                      MaterialPageRoute(
+                        builder: (context) => UserProfileScreen(
+                          uid: post.userId,
+                          fallbackName: post.userName,
+                          fallbackPhoto: post.userPhotoUrl,
+                          fallbackBio: post.userBio,
                         ),
                       ),
+                    ),
               child: Row(
                 children: [
-                  UserAvatar(photoUrl: post.userPhotoUrl, name: name, radius: 19, ring: true),
+                  UserAvatar(
+                    photoUrl: post.userPhotoUrl,
+                    name: name,
+                    radius: 19,
+                    ring: true,
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -53,7 +58,10 @@ class AuthorHeader extends StatelessWidget {
                           name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 15,
+                          ),
                         ),
                         if (post.userBio.isNotEmpty) ...[
                           const SizedBox(height: 2),
@@ -61,7 +69,10 @@ class AuthorHeader extends StatelessWidget {
                             post.userBio,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 12.5, color: AppColors.muted),
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              color: context.appColors.muted,
+                            ),
                           ),
                         ],
                       ],

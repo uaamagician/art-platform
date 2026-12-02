@@ -21,7 +21,9 @@ class UserProfileScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(fallbackName.isNotEmpty ? fallbackName : '創作者')),
+      appBar: AppBar(
+        title: Text(fallbackName.isNotEmpty ? fallbackName : '創作者'),
+      ),
       body: ProfileBody(
         uid: uid,
         fallbackName: fallbackName,

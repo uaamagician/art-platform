@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
+
 import 'firebase_options.dart';
 import 'screens/main_screen.dart';
 import 'services/content_filter_service.dart';
@@ -9,9 +10,8 @@ import 'theme/app_theme.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  await AppThemeController.instance.load();
   ContentFilterService.instance.init();
   UserStores.init();
   SessionService.init();
@@ -23,11 +23,17 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: '藝術投稿平台',
-      debugShowCheckedModeBanner: false,
-      theme: buildAppTheme(),
-      home: const MainScreen(),
+    final themeController = AppThemeController.instance;
+    return ListenableBuilder(
+      listenable: themeController,
+      builder: (context, _) => MaterialApp(
+        title: '藝術投稿平台',
+        debugShowCheckedModeBanner: false,
+        theme: buildAppTheme(Brightness.light),
+        darkTheme: buildAppTheme(Brightness.dark),
+        themeMode: themeController.themeMode,
+        home: const MainScreen(),
+      ),
     );
   }
 }

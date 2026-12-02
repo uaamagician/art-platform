@@ -163,7 +163,8 @@ class _ProfileBodyState extends State<ProfileBody> {
   void _openFollowList(bool followers) {
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (context) => FollowListScreen(uid: widget.uid, followers: followers),
+        builder: (context) =>
+            FollowListScreen(uid: widget.uid, followers: followers),
       ),
     );
   }
@@ -175,19 +176,19 @@ class _ProfileBodyState extends State<ProfileBody> {
     final level = computeLevel(_stats);
 
     return RefreshIndicator(
-      color: AppColors.vermilion,
+      color: context.appColors.vermilion,
       onRefresh: _refresh,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.only(bottom: 32),
         children: [
           if (_error != null)
-            const Padding(
+            Padding(
               padding: EdgeInsets.all(12),
               child: Text(
                 '部分資料讀取失敗，下拉可重新整理',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: AppColors.muted, fontSize: 12),
+                style: TextStyle(color: context.appColors.muted, fontSize: 12),
               ),
             ),
           _buildHeader(level),
@@ -211,7 +212,10 @@ class _ProfileBodyState extends State<ProfileBody> {
           else
             const Padding(
               padding: EdgeInsets.symmetric(horizontal: 20),
-              child: Text('作品', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+              child: Text(
+                '作品',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+              ),
             ),
           const SizedBox(height: 8),
           _buildTabContent(),
@@ -227,21 +231,27 @@ class _ProfileBodyState extends State<ProfileBody> {
         children: [
           UserAvatar(photoUrl: _photo, name: _name, radius: 44, ring: true),
           const SizedBox(height: 14),
-          Text(_name, style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800)),
+          Text(
+            _name,
+            style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800),
+          ),
           const SizedBox(height: 8),
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 3,
+                ),
                 decoration: BoxDecoration(
-                  color: AppColors.vermilion,
+                  color: context.appColors.vermilion,
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
                   'Lv.${level.level}',
-                  style: const TextStyle(
-                    color: Colors.white,
+                  style: TextStyle(
+                    color: context.appColors.card,
                     fontSize: 12,
                     fontWeight: FontWeight.w800,
                   ),
@@ -255,8 +265,8 @@ class _ProfileBodyState extends State<ProfileBody> {
                   child: LinearProgressIndicator(
                     value: level.progress,
                     minHeight: 6,
-                    color: AppColors.vermilion,
-                    backgroundColor: AppColors.tint,
+                    color: context.appColors.vermilion,
+                    backgroundColor: context.appColors.tint,
                   ),
                 ),
               ),
@@ -269,7 +279,7 @@ class _ProfileBodyState extends State<ProfileBody> {
             Text(
               _bio,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: Color(0xFF5C544C), height: 1.45),
+              style: TextStyle(color: context.appColors.sub, height: 1.45),
             ),
           if (!_isMe) ...[
             const SizedBox(height: 14),
@@ -279,7 +289,7 @@ class _ProfileBodyState extends State<ProfileBody> {
             const SizedBox(height: 10),
             Text(
               AuthService().currentUser!.email!,
-              style: const TextStyle(color: AppColors.muted, fontSize: 12),
+              style: TextStyle(color: context.appColors.muted, fontSize: 12),
             ),
           ],
         ],
@@ -291,9 +301,9 @@ class _ProfileBodyState extends State<ProfileBody> {
     return Container(
       padding: const EdgeInsets.fromLTRB(18, 6, 6, 6),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.appColors.card,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.line),
+        border: Border.all(color: context.appColors.line),
       ),
       child: Row(
         children: [
@@ -301,7 +311,9 @@ class _ProfileBodyState extends State<ProfileBody> {
             child: Text(
               _bio.isEmpty ? '還沒有自我介紹，寫一句話讓大家認識你' : _bio,
               style: TextStyle(
-                color: _bio.isEmpty ? AppColors.muted : AppColors.ink,
+                color: _bio.isEmpty
+                    ? context.appColors.muted
+                    : context.appColors.ink,
                 height: 1.4,
               ),
             ),
@@ -314,30 +326,41 @@ class _ProfileBodyState extends State<ProfileBody> {
 
   Widget _buildStats() {
     Widget cell(String label, int value, VoidCallback? onTap) => Expanded(
-          child: InkWell(
-            onTap: onTap,
-            borderRadius: BorderRadius.circular(12),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              child: Column(
-                children: [
-                  Text('$value',
-                      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-                  const SizedBox(height: 2),
-                  Text(label, style: const TextStyle(fontSize: 12.5, color: AppColors.muted)),
-                ],
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Column(
+            children: [
+              Text(
+                '$value',
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
-            ),
+              const SizedBox(height: 2),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  color: context.appColors.muted,
+                ),
+              ),
+            ],
           ),
-        );
+        ),
+      ),
+    );
 
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       padding: const EdgeInsets.symmetric(horizontal: 6),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.appColors.card,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.line),
+        border: Border.all(color: context.appColors.line),
       ),
       child: Row(
         children: [
@@ -357,9 +380,9 @@ class _ProfileBodyState extends State<ProfileBody> {
       margin: const EdgeInsets.symmetric(horizontal: 16),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.appColors.card,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.line),
+        border: Border.all(color: context.appColors.line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -383,7 +406,7 @@ class _ProfileBodyState extends State<ProfileBody> {
                       decoration: BoxDecoration(
                         color: a.unlocked
                             ? Theme.of(context).colorScheme.primaryContainer
-                            : AppColors.tint,
+                            : context.appColors.tint,
                         borderRadius: BorderRadius.circular(14),
                       ),
                       child: Opacity(
@@ -391,12 +414,21 @@ class _ProfileBodyState extends State<ProfileBody> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(a.title,
-                                style: const TextStyle(
-                                    fontSize: 14, fontWeight: FontWeight.w800)),
+                            Text(
+                              a.title,
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
                             const SizedBox(height: 2),
-                            Text(a.description,
-                                style: const TextStyle(fontSize: 12, color: Color(0xFF5C544C))),
+                            Text(
+                              a.description,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: context.appColors.sub,
+                              ),
+                            ),
                           ],
                         ),
                       ),
@@ -428,7 +460,8 @@ class _ProfileBodyState extends State<ProfileBody> {
                 onTap: () async {
                   await Navigator.of(context).push(
                     MaterialPageRoute(
-                      builder: (context) => CommissionDetailScreen(commissionId: c.id),
+                      builder: (context) =>
+                          CommissionDetailScreen(commissionId: c.id),
                     ),
                   );
                   _loadTab(2, force: true);
@@ -444,7 +477,9 @@ class _ProfileBodyState extends State<ProfileBody> {
     return ListenableBuilder(
       listenable: ContentFilterService.instance,
       builder: (context, _) {
-        final visible = posts.where(ContentFilterService.instance.allows).toList();
+        final visible = posts
+            .where(ContentFilterService.instance.allows)
+            .toList();
         if (visible.isEmpty) {
           final hidden = posts.length - visible.length;
           return _empty(hidden > 0 ? '$hidden 件作品因內容篩選被隱藏' : emptyText);
@@ -455,14 +490,14 @@ class _ProfileBodyState extends State<ProfileBody> {
   }
 
   Widget _loading() => const Padding(
-        padding: EdgeInsets.symmetric(vertical: 40),
-        child: Center(child: CircularProgressIndicator()),
-      );
+    padding: EdgeInsets.symmetric(vertical: 40),
+    child: Center(child: CircularProgressIndicator()),
+  );
 
   Widget _empty(String text) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 40),
-        child: Center(
-          child: Text(text, style: const TextStyle(color: AppColors.muted)),
-        ),
-      );
+    padding: const EdgeInsets.symmetric(vertical: 40),
+    child: Center(
+      child: Text(text, style: TextStyle(color: context.appColors.muted)),
+    ),
+  );
 }

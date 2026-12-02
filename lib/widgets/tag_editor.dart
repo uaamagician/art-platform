@@ -35,9 +35,8 @@ class _TagEditorState extends State<TagEditor> {
     _controller.clear();
     if (tag.isEmpty || widget.tags.contains(tag)) return;
     if (widget.tags.length >= widget.max) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('最多只能加入 ${widget.max} 個標籤')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('最多只能加入 ${widget.max} 個標籤')));
       return;
     }
     widget.onChanged([...widget.tags, tag]);
@@ -45,8 +44,9 @@ class _TagEditorState extends State<TagEditor> {
 
   @override
   Widget build(BuildContext context) {
-    final suggestions =
-        widget.suggestions.where((s) => !widget.tags.contains(normalizeTag(s))).take(10);
+    final suggestions = widget.suggestions
+        .where((s) => !widget.tags.contains(normalizeTag(s)))
+        .take(10);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -57,7 +57,10 @@ class _TagEditorState extends State<TagEditor> {
               child: TextField(
                 controller: _controller,
                 textInputAction: TextInputAction.done,
-                decoration: const InputDecoration(hintText: '輸入標籤，例如：光影練習', isDense: true),
+                decoration: const InputDecoration(
+                  hintText: '輸入標籤，例如：光影練習',
+                  isDense: true,
+                ),
                 onSubmitted: _add,
               ),
             ),
@@ -78,7 +81,9 @@ class _TagEditorState extends State<TagEditor> {
                 InputChip(
                   label: Text('#$tag'),
                   deleteIcon: const Text('✕', style: TextStyle(fontSize: 12)),
-                  onDeleted: () => widget.onChanged(widget.tags.where((t) => t != tag).toList()),
+                  onDeleted: () => widget.onChanged(
+                    widget.tags.where((t) => t != tag).toList(),
+                  ),
                 ),
             ],
           ),

@@ -20,13 +20,17 @@ class NoteCard extends StatelessWidget {
     return Container(
       margin: margin,
       padding: EdgeInsets.fromLTRB(16, 12, trailing == null ? 16 : 8, 12),
-      decoration: cardDecoration(radius: 16),
+      decoration: cardDecoration(context, radius: 16),
       child: Row(
         children: [
           Expanded(
             child: Text(
               text,
-              style: const TextStyle(fontSize: 12.5, height: 1.5, color: AppColors.sub),
+              style: TextStyle(
+                fontSize: 12.5,
+                height: 1.5,
+                color: context.appColors.sub,
+              ),
             ),
           ),
           ?trailing,

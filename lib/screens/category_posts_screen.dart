@@ -131,7 +131,7 @@ class _CategoryPostsScreenState extends State<CategoryPostsScreen> {
         child: Stack(
           children: [
             if (coverAsset == null)
-              const Positioned.fill(child: ColoredBox(color: Color(0xFFF6E3DC)))
+              Positioned.fill(child: ColoredBox(color: context.appColors.tint))
             else
               Positioned.fill(
                 child: FadedCoverBackground(assetPath: coverAsset),
@@ -142,7 +142,7 @@ class _CategoryPostsScreenState extends State<CategoryPostsScreen> {
               child: IconButton(
                 tooltip: '返回',
                 onPressed: () => Navigator.of(context).maybePop(),
-                icon: const Icon(Icons.arrow_back, color: AppColors.ink),
+                icon: Icon(Icons.arrow_back, color: context.appColors.ink),
               ),
             ),
             Padding(
@@ -153,7 +153,7 @@ class _CategoryPostsScreenState extends State<CategoryPostsScreen> {
                   Text(
                     style.title,
                     style: TextStyle(
-                      color: AppColors.ink,
+                      color: context.appColors.ink,
                       fontSize: 28,
                       fontWeight: FontWeight.w800,
                       height: 1.15,
@@ -169,7 +169,7 @@ class _CategoryPostsScreenState extends State<CategoryPostsScreen> {
                   Text(
                     style.subtitle,
                     style: TextStyle(
-                      color: AppColors.ink,
+                      color: context.appColors.ink,
                       fontSize: 14,
                       height: 1.4,
                       shadows: [
@@ -212,10 +212,12 @@ class _CategoryPostsScreenState extends State<CategoryPostsScreen> {
         label: Text(label),
         selected: selected,
         showCheckmark: false,
-        backgroundColor: Colors.white,
-        selectedColor: const Color(0xFFF3B5AE),
+        backgroundColor: context.appColors.card,
+        selectedColor: context.appColors.toggleSelected,
         labelStyle: TextStyle(
-          color: selected ? AppColors.ink : AppColors.muted,
+          color: selected
+              ? context.appColors.onToggleSelected
+              : context.appColors.muted,
           fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
         ),
         onSelected: (_) => setState(() => _selectedTag = tag),

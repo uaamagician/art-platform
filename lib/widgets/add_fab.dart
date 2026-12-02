@@ -20,16 +20,16 @@ class AddFab extends StatelessWidget {
         child: Tooltip(
           message: label,
           child: Material(
-            color: AppColors.primary,
+            color: context.appColors.primary,
             shape: const CircleBorder(),
             elevation: 4,
             child: InkWell(
               customBorder: const CircleBorder(),
               onTap: onTap,
-              child: const SizedBox(
+              child: SizedBox(
                 width: 56,
                 height: 56,
-                child: Icon(Icons.add, size: 30, color: AppColors.text),
+                child: Icon(Icons.add, size: 30, color: context.appColors.text),
               ),
             ),
           ),

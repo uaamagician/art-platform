@@ -30,10 +30,13 @@ class GroupScreen extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text(
+                    Text(
                       '登入後就能加入群組，一起聊天、一起在白板上畫畫',
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: AppColors.muted, height: 1.5),
+                      style: TextStyle(
+                        color: context.appColors.muted,
+                        height: 1.5,
+                      ),
                     ),
                     const SizedBox(height: 16),
                     ElevatedButton(
@@ -68,14 +71,18 @@ class _GroupHomeState extends State<_GroupHome> {
 
   void _open(String groupId) {
     Navigator.of(context)
-        .push(MaterialPageRoute(builder: (context) => GroupRoomScreen(groupId: groupId)))
+        .push(
+          MaterialPageRoute(
+            builder: (context) => GroupRoomScreen(groupId: groupId),
+          ),
+        )
         .then((_) {
-      if (mounted) {
-        setState(() {
-          _discover = _service.discover(widget.user.uid);
+          if (mounted) {
+            setState(() {
+              _discover = _service.discover(widget.user.uid);
+            });
+          }
         });
-      }
-    });
   }
 
   Future<void> _create() async {
@@ -93,7 +100,8 @@ class _GroupHomeState extends State<_GroupHome> {
       if (mounted) _open(id);
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('建立失敗，請稍後再試')));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('建立失敗，請稍後再試')));
       }
     }
   }
@@ -104,7 +112,8 @@ class _GroupHomeState extends State<_GroupHome> {
       if (mounted) _open(group.id);
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('加入失敗，請稍後再試')));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('加入失敗，請稍後再試')));
       }
     }
   }
@@ -142,7 +151,8 @@ class _GroupHomeState extends State<_GroupHome> {
       stream: _service.myGroupsStream(widget.user.uid),
       builder: (context, snapshot) {
         if (snapshot.hasError) return const Center(child: Text('讀取失敗，請確認網路連線'));
-        if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+        if (!snapshot.hasData)
+          return const Center(child: CircularProgressIndicator());
         final groups = snapshot.data!;
         if (groups.isEmpty) {
           return Center(
@@ -151,8 +161,10 @@ class _GroupHomeState extends State<_GroupHome> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text('還沒有加入任何群組',
-                      style: TextStyle(color: AppColors.muted)),
+                  Text(
+                    '還沒有加入任何群組',
+                    style: TextStyle(color: context.appColors.muted),
+                  ),
                   const SizedBox(height: 16),
                   ElevatedButton(onPressed: _create, child: const Text('建立群組')),
                   const SizedBox(height: 8),
@@ -170,7 +182,9 @@ class _GroupHomeState extends State<_GroupHome> {
         }
         return ListView(
           padding: const EdgeInsets.only(bottom: 24),
-          children: [for (final g in groups) _tile(g, onTap: () => _open(g.id))],
+          children: [
+            for (final g in groups) _tile(g, onTap: () => _open(g.id)),
+          ],
         );
       },
     );
@@ -197,10 +211,11 @@ class _GroupHomeState extends State<_GroupHome> {
             ),
           );
         }
-        if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+        if (!snapshot.hasData)
+          return const Center(child: CircularProgressIndicator());
         final groups = snapshot.data!;
         return RefreshIndicator(
-          color: AppColors.vermilion,
+          color: context.appColors.vermilion,
           onRefresh: () async {
             final next = _service.discover(widget.user.uid);
             setState(() {
@@ -211,9 +226,14 @@ class _GroupHomeState extends State<_GroupHome> {
           child: groups.isEmpty
               ? ListView(
                   physics: const AlwaysScrollableScrollPhysics(),
-                  children: const [
+                  children: [
                     SizedBox(height: 120),
-                    Center(child: Text('目前沒有可加入的群組', style: TextStyle(color: AppColors.muted))),
+                    Center(
+                      child: Text(
+                        '目前沒有可加入的群組',
+                        style: TextStyle(color: context.appColors.muted),
+                      ),
+                    ),
                   ],
                 )
               : ListView(
@@ -240,14 +260,6 @@ class _GroupHomeState extends State<_GroupHome> {
     );
   }
 
-  static const _tileColors = [
-    Color(0xFFF6E3DC),
-    Color(0xFFE2ECE4),
-    Color(0xFFE3E8F3),
-    Color(0xFFF3EBD5),
-    Color(0xFFEBE1F0),
-  ];
-
   Widget _tile(Group g, {required VoidCallback onTap, Widget? trailing}) {
     final preview = g.lastMessage.isNotEmpty
         ? g.lastMessage
@@ -256,9 +268,9 @@ class _GroupHomeState extends State<_GroupHome> {
     return Container(
       margin: const EdgeInsets.fromLTRB(14, 6, 14, 6),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.appColors.card,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.line),
+        border: Border.all(color: context.appColors.line),
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(20),
@@ -272,12 +284,18 @@ class _GroupHomeState extends State<_GroupHome> {
                 height: 52,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: _tileColors[g.name.hashCode.abs() % _tileColors.length],
+                  color:
+                      context.appColors.tileTints[g.name.hashCode.abs() %
+                          context.appColors.tileTints.length],
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: Text(
                   g.name.isNotEmpty ? g.name.characters.first : '群',
-                  style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: AppColors.ink),
+                  style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w900,
+                    color: context.appColors.ink,
+                  ),
                 ),
               ),
               const SizedBox(width: 14),
@@ -285,15 +303,25 @@ class _GroupHomeState extends State<_GroupHome> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(g.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                    Text(
+                      g.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                     const SizedBox(height: 4),
-                    Text(preview,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 13, color: AppColors.muted)),
+                    Text(
+                      preview,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: context.appColors.muted,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -303,12 +331,22 @@ class _GroupHomeState extends State<_GroupHome> {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    Text('${g.memberCount} 人',
-                        style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+                    Text(
+                      '${g.memberCount} 人',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: context.appColors.muted,
+                      ),
+                    ),
                     if (g.lastMessageAt != null) ...[
                       const SizedBox(height: 4),
-                      Text(timeAgo(g.lastMessageAt),
-                          style: const TextStyle(fontSize: 11, color: AppColors.muted)),
+                      Text(
+                        timeAgo(g.lastMessageAt),
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: context.appColors.muted,
+                        ),
+                      ),
                     ],
                   ],
                 ),

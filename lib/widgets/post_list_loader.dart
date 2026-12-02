@@ -65,6 +65,10 @@ class _PostListLoaderState extends State<PostListLoader> {
       );
     }
     if (_posts == null) return const Center(child: CircularProgressIndicator());
-    return PostGrid(posts: _posts!, onRefresh: _load, emptyText: widget.emptyText);
+    return PostGrid(
+      posts: _posts!,
+      onRefresh: _load,
+      emptyText: widget.emptyText,
+    );
   }
 }

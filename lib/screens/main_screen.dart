@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../theme/app_theme.dart';
+import '../widgets/app_bottom_nav.dart';
 import '../widgets/auth_guard.dart';
 import 'explore_screen.dart';
 import 'group_screen.dart';
@@ -26,7 +26,6 @@ class _MainScreenState extends State<MainScreen> {
   static const _profilePage = 4;
 
   static const _publishNavIndex = 3;
-  static const _labels = ['探索', '群組', '主頁', '發布', '個人'];
 
   final _pageController = PageController(initialPage: _recommendedPage);
   final _followingKey = GlobalKey<HomeFeedScreenState>();
@@ -137,80 +136,7 @@ class _MainScreenState extends State<MainScreen> {
         }),
         children: _pages,
       ),
-      bottomNavigationBar: SafeArea(
-        child: Container(
-          height: 64,
-          decoration: const BoxDecoration(
-            color: AppColors.paper,
-            border: Border(top: BorderSide(color: AppColors.line)),
-          ),
-          child: Row(
-            children: List.generate(_labels.length, (index) {
-              final selected = index == _navIndex;
-              return Expanded(
-                child: InkWell(
-                  onTap: () => _onNavTap(index),
-                  child: Center(
-                    child: index == _publishNavIndex
-                        ? _publishPill()
-                        : _navLabel(_labels[index], selected),
-                  ),
-                ),
-              );
-            }),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _publishPill() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 10),
-      decoration: BoxDecoration(
-        color: AppColors.vermilion,
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.vermilion.withValues(alpha: 0.35),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: const Text(
-        '發布',
-        style: TextStyle(
-          color: Colors.white,
-          fontSize: 15,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-    );
-  }
-
-  Widget _navLabel(String label, bool selected) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-            color: selected ? AppColors.ink : AppColors.muted,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Container(
-          width: 5,
-          height: 5,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: selected ? AppColors.vermilion : Colors.transparent,
-          ),
-        ),
-      ],
+      bottomNavigationBar: AppBottomNav(selected: _navIndex, onTap: _onNavTap),
     );
   }
 }

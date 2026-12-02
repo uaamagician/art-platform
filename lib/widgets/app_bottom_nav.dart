@@ -21,6 +21,7 @@ class AppBottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.appColors;
     return SafeArea(
       top: false,
       minimum: const EdgeInsets.only(bottom: 8),
@@ -30,12 +31,12 @@ class AppBottomNav extends StatelessWidget {
           height: _overhang + _barHeight,
           child: Stack(
             children: [
-              const Positioned(
+              Positioned(
                 top: _overhang,
                 left: 0,
                 right: 0,
                 height: _barHeight,
-                child: CustomPaint(painter: _BarPainter()),
+                child: CustomPaint(painter: _BarPainter(colors)),
               ),
               Positioned(
                 top: _overhang,
@@ -45,7 +46,11 @@ class AppBottomNav extends StatelessWidget {
                 child: Row(
                   children: [
                     for (var i = 0; i < labels.length; i++)
-                      Expanded(child: i == homeIndex ? _homeLabel() : _item(i)),
+                      Expanded(
+                        child: i == homeIndex
+                            ? _homeLabel(colors)
+                            : _item(i, colors),
+                      ),
                   ],
                 ),
               ),
@@ -53,7 +58,7 @@ class AppBottomNav extends StatelessWidget {
                 top: 0,
                 left: 0,
                 right: 0,
-                child: Center(child: _homeButton()),
+                child: Center(child: _homeButton(colors)),
               ),
             ],
           ),
@@ -62,8 +67,8 @@ class AppBottomNav extends StatelessWidget {
     );
   }
 
-  Widget _item(int index) {
-    final color = index == selected ? AppColors.primary : AppColors.faint;
+  Widget _item(int index, AppPalette colors) {
+    final color = index == selected ? colors.auxiliary : colors.faint;
     return Semantics(
       button: true,
       selected: index == selected,
@@ -82,11 +87,11 @@ class AppBottomNav extends StatelessWidget {
     );
   }
 
-  Widget _homeLabel() {
+  Widget _homeLabel(AppPalette colors) {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () => onTap(homeIndex),
-      child: const Align(
+      child: Align(
         alignment: Alignment.bottomCenter,
         child: Padding(
           padding: EdgeInsets.only(bottom: 12),
@@ -95,7 +100,7 @@ class AppBottomNav extends StatelessWidget {
             style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w700,
-              color: AppColors.primary,
+              color: colors.auxiliary,
             ),
           ),
         ),
@@ -103,17 +108,19 @@ class AppBottomNav extends StatelessWidget {
     );
   }
 
-  Widget _homeButton() {
+  Widget _homeButton(AppPalette colors) {
     return Material(
-      color: AppColors.primary,
+      color: colors.auxiliary,
       shape: const CircleBorder(),
       child: InkWell(
         customBorder: const CircleBorder(),
         onTap: () => onTap(homeIndex),
-        child: const SizedBox(
+        child: SizedBox(
           width: _circleSize,
           height: _circleSize,
-          child: Center(child: NavIcon(index: homeIndex, color: AppColors.text)),
+          child: Center(
+            child: NavIcon(index: homeIndex, color: colors.onAuxiliary),
+          ),
         ),
       ),
     );
@@ -121,7 +128,9 @@ class AppBottomNav extends StatelessWidget {
 }
 
 class _BarPainter extends CustomPainter {
-  const _BarPainter();
+  final AppPalette colors;
+
+  const _BarPainter(this.colors);
 
   Path _shape(Size size) {
     final w = size.width;
@@ -132,7 +141,11 @@ class _BarPainter extends CustomPainter {
       ..moveTo(r, 0)
       ..lineTo(c - 44, 0)
       ..cubicTo(c - 35, 0, c - 33, 3, c - 31.5, 9)
-      ..arcToPoint(Offset(c + 31.5, 9), radius: const Radius.circular(33), clockwise: false)
+      ..arcToPoint(
+        Offset(c + 31.5, 9),
+        radius: const Radius.circular(33),
+        clockwise: false,
+      )
       ..cubicTo(c + 33, 3, c + 35, 0, c + 44, 0)
       ..lineTo(w - r, 0)
       ..arcToPoint(Offset(w - r, h), radius: Radius.circular(r))
@@ -144,13 +157,13 @@ class _BarPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final path = _shape(size);
-    canvas.drawPath(path, Paint()..color = AppColors.panel);
+    canvas.drawPath(path, Paint()..color = colors.panel);
     canvas.drawPath(
       path,
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1
-        ..color = AppColors.line,
+        ..color = colors.line,
     );
   }
 
@@ -159,7 +172,8 @@ class _BarPainter extends CustomPainter {
   bool? hitTest(Offset position) => position.dy >= 0;
 
   @override
-  bool shouldRepaint(covariant _BarPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _BarPainter oldDelegate) =>
+      oldDelegate.colors != colors;
 }
 
 /// Line icons for the five tabs, drawn on a 24x24 grid.
@@ -170,8 +184,10 @@ class NavIcon extends StatelessWidget {
   const NavIcon({super.key, required this.index, required this.color});
 
   @override
-  Widget build(BuildContext context) =>
-      CustomPaint(size: const Size.square(23), painter: _NavIconPainter(index, color));
+  Widget build(BuildContext context) => CustomPaint(
+    size: const Size.square(23),
+    painter: _NavIconPainter(index, color),
+  );
 }
 
 class _NavIconPainter extends CustomPainter {
@@ -254,7 +270,10 @@ class _NavIconPainter extends CustomPainter {
         );
       case 3: // plus in a square
         canvas.drawRRect(
-          RRect.fromRectAndRadius(const Rect.fromLTRB(3, 3, 21, 21), const Radius.circular(5)),
+          RRect.fromRectAndRadius(
+            const Rect.fromLTRB(3, 3, 21, 21),
+            const Radius.circular(5),
+          ),
           pen,
         );
         canvas.drawLine(const Offset(12, 8), const Offset(12, 16), pen);
@@ -271,5 +290,6 @@ class _NavIconPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _NavIconPainter old) => old.index != index || old.color != color;
+  bool shouldRepaint(covariant _NavIconPainter old) =>
+      old.index != index || old.color != color;
 }

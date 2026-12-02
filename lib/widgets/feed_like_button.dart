@@ -91,28 +91,47 @@ class _FeedLikeButtonState extends State<FeedLikeButton> {
   Widget build(BuildContext context) {
     final liked = _liked;
     final count = (widget.post.likesCount + _delta).clamp(0, 1 << 30);
+    final label = liked ? '已讚' : '讚';
 
-    return InkWell(
-      borderRadius: BorderRadius.circular(20),
-      onTap: _tap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
-        padding: EdgeInsets.symmetric(
-          horizontal: widget.compact ? 8 : 12,
-          vertical: widget.compact ? 5 : 6,
-        ),
-        decoration: BoxDecoration(
-          color: liked
-              ? AppColors.vermilion.withValues(alpha: 0.12)
-              : AppColors.tint,
+    return Semantics(
+      button: true,
+      label: '$label $count',
+      child: Tooltip(
+        message: '$label $count',
+        child: InkWell(
           borderRadius: BorderRadius.circular(20),
-        ),
-        child: Text(
-          '${liked ? '已讚' : '讚'} $count',
-          style: TextStyle(
-            fontSize: widget.compact ? 11 : 13,
-            fontWeight: FontWeight.w700,
-            color: liked ? AppColors.vermilion : const Color(0xFF5C544C),
+          onTap: _tap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            padding: EdgeInsets.symmetric(
+              horizontal: widget.compact ? 8 : 12,
+              vertical: widget.compact ? 5 : 6,
+            ),
+            decoration: BoxDecoration(
+              color: liked
+                  ? AppPalette.likeColor.withValues(alpha: 0.12)
+                  : context.appColors.tint,
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  liked ? Icons.favorite : Icons.favorite_border,
+                  size: widget.compact ? 13 : 16,
+                  color: liked ? AppPalette.likeColor : context.appColors.sub,
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  '$count',
+                  style: TextStyle(
+                    fontSize: widget.compact ? 11 : 13,
+                    fontWeight: FontWeight.w700,
+                    color: liked ? AppPalette.likeColor : context.appColors.sub,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

@@ -158,6 +158,35 @@ service cloud.firestore {
         && !exists(reportPath) && existsAfter(reportPath);
     }
 
+    function validCommissionBudget(data) {
+      let min = data.get('budgetMin', null);
+      let max = data.get('budgetMax', null);
+      return (min == null || (min is int && min >= 0))
+        && (max == null || (max is int && max >= 0))
+        && (min == null || max == null || min <= max)
+        && data.get('budgetNegotiable', false) is bool
+        && data.get('budgetText', '') is string
+        && data.get('budgetText', '').size() <= 100;
+    }
+
+    function validCommissionStatusChange() {
+      let oldStatus = resource.data.get('status', 'open');
+      let newStatus = request.resource.data.get('status', 'open');
+      let deadline = request.resource.data.get('deadline', null);
+      return oldStatus == newStatus
+        || (oldStatus == 'open' && newStatus == 'closed')
+        || (oldStatus == 'open' && newStatus == 'in_progress'
+          && (deadline == null || deadline >= request.time))
+        || (oldStatus == 'closed' && newStatus == 'open'
+          && (deadline == null || deadline >= request.time))
+        || (oldStatus == 'in_progress' && newStatus == 'completed');
+    }
+
+    function validCommissionDeadline(data) {
+      let deadline = data.get('deadline', null);
+      return deadline == null || deadline >= request.time;
+    }
+
     match /commissions/{cid} {
       allow read: if true;
 
@@ -169,6 +198,8 @@ service cloud.firestore {
         && request.resource.data.title.size() <= 50
         && request.resource.data.description is string
         && request.resource.data.description.size() <= 2000
+        && validCommissionBudget(request.resource.data)
+        && validCommissionDeadline(request.resource.data)
         && request.resource.data.contact is string
         && request.resource.data.contact.size() > 0
         && request.resource.data.contact.size() <= 100
@@ -178,11 +209,85 @@ service cloud.firestore {
 
       allow update: if signedIn() && (
         (resource.data.userId == request.auth.uid
-          && request.resource.data.get('reportCount', 0) == resource.data.get('reportCount', 0))
+          && request.resource.data.userId == resource.data.userId
+          && request.resource.data.get('reportCount', 0) == resource.data.get('reportCount', 0)
+          && changedKeys().hasOnly([
+            'title', 'description', 'category', 'tags', 'budgetText',
+            'budgetMin', 'budgetMax', 'budgetNegotiable', 'deadline',
+            'contact', 'imageUrls', 'isNsfw', 'status', 'updatedAt'
+          ])
+          && request.resource.data.title is string
+          && request.resource.data.title.size() > 0
+          && request.resource.data.title.size() <= 50
+          && request.resource.data.description is string
+          && request.resource.data.description.size() <= 2000
+          && validCommissionBudget(request.resource.data)
+          && (!changedKeys().hasAny(['deadline'])
+            || validCommissionDeadline(request.resource.data))
+          && request.resource.data.contact is string
+          && request.resource.data.contact.size() > 0
+          && request.resource.data.contact.size() <= 100
+          && request.resource.data.imageUrls is list
+          && request.resource.data.isNsfw is bool
+          && validCommissionStatusChange())
         || commissionReportBump(cid)
       );
 
       allow delete: if signedIn() && resource.data.userId == request.auth.uid;
+
+      match /applications/{applicantId} {
+        function parentPath() {
+          return /databases/$(database)/documents/commissions/$(cid);
+        }
+
+        allow read: if signedIn() && (
+          request.auth.uid == applicantId
+          || get(parentPath()).data.userId == request.auth.uid
+        );
+
+        allow create: if signedIn()
+          && request.auth.uid == applicantId
+          && request.resource.data.keys().hasOnly([
+            'userId', 'userName', 'userPhotoUrl', 'message',
+            'status', 'createdAt', 'updatedAt'
+          ])
+          && request.resource.data.userId == applicantId
+          && request.resource.data.userName is string
+          && request.resource.data.userName.size() <= 80
+          && request.resource.data.userPhotoUrl is string
+          && request.resource.data.userPhotoUrl.size() <= 500
+          && request.resource.data.message is string
+          && request.resource.data.message.size() > 0
+          && request.resource.data.message.size() <= 500
+          && request.resource.data.status == 'pending'
+          && request.resource.data.createdAt == request.time
+          && get(parentPath()).data.userId != request.auth.uid
+          && get(parentPath()).data.get('status', 'open') == 'open'
+          && (!('deadline' in get(parentPath()).data)
+            || get(parentPath()).data.deadline == null
+            || get(parentPath()).data.deadline >= request.time);
+
+        allow update: if signedIn()
+          && changedKeys().hasOnly(['status', 'updatedAt'])
+          && request.resource.data.userId == resource.data.userId
+          && request.resource.data.message == resource.data.message
+          && (
+            (get(parentPath()).data.userId == request.auth.uid
+              && resource.data.status == 'pending'
+              && request.resource.data.status in ['accepted', 'rejected']
+              && (request.resource.data.status == 'rejected'
+                || (get(parentPath()).data.get('status', 'open') == 'open'
+                  && (get(parentPath()).data.get('deadline', null) == null
+                    || get(parentPath()).data.deadline >= request.time)
+                  && getAfter(parentPath()).data.status == 'in_progress')))
+            || (request.auth.uid == applicantId
+              && resource.data.status == 'pending'
+              && request.resource.data.status == 'withdrawn')
+          );
+
+        allow delete: if signedIn()
+          && get(parentPath()).data.userId == request.auth.uid;
+      }
     }
 
     // ---- Consults (改圖諮詢 / 蓋樓) -----------------------------------------

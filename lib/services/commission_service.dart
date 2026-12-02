@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 
+import '../models/commission_application.dart';
 import '../models/commission.dart';
 import 'firestore_service.dart';
 
@@ -19,8 +20,13 @@ class CommissionService {
 
   DocumentReference<Map<String, dynamic>> newRef() => _col.doc();
 
+  DocumentReference<Map<String, dynamic>> ref(String id) => _col.doc(id);
+
   Future<List<Commission>> fetchAll({int limit = 100}) async {
-    final snap = await _col.orderBy('createdAt', descending: true).limit(limit).get();
+    final snap = await _col
+        .orderBy('createdAt', descending: true)
+        .limit(limit)
+        .get();
     return snap.docs.map(Commission.fromDoc).toList();
   }
 
@@ -33,16 +39,116 @@ class CommissionService {
     return snap.docs.map(Commission.fromDoc).toList();
   }
 
-  Stream<Commission?> stream(String id) =>
-      _col.doc(id).snapshots().map((s) => s.exists ? Commission.fromDoc(s) : null);
+  Stream<Commission?> stream(String id) => _col
+      .doc(id)
+      .snapshots()
+      .map((s) => s.exists ? Commission.fromDoc(s) : null);
 
-  Future<void> create(DocumentReference<Map<String, dynamic>> ref, Commission commission) =>
-      ref.set(commission.toFirestore());
+  Stream<List<CommissionApplication>> applicationsStream(String id) => _col
+      .doc(id)
+      .collection('applications')
+      .orderBy('createdAt', descending: true)
+      .snapshots()
+      .map((snap) => snap.docs.map(CommissionApplication.fromDoc).toList());
 
-  Future<void> setOpen(String id, bool open) =>
-      _col.doc(id).update({'status': open ? 'open' : 'closed'});
+  Stream<CommissionApplication?> applicationStream(
+    String commissionId,
+    String userId,
+  ) => _col
+      .doc(commissionId)
+      .collection('applications')
+      .doc(userId)
+      .snapshots()
+      .map((snap) => snap.exists ? CommissionApplication.fromDoc(snap) : null);
+
+  Future<void> create(
+    DocumentReference<Map<String, dynamic>> ref,
+    Commission commission,
+  ) => ref.set(commission.toFirestore());
+
+  Future<bool> update(Commission current, Commission updated) async {
+    await _col.doc(current.id).update(updated.toEditableFirestore());
+    var imagesCleaned = true;
+    for (final url in current.imageUrls) {
+      if (updated.imageUrls.contains(url)) continue;
+      try {
+        await FirebaseStorage.instance.refFromURL(url).delete();
+      } on FirebaseException {
+        imagesCleaned = false;
+      }
+    }
+    return imagesCleaned;
+  }
+
+  Future<void> setOpen(String id, bool open) => _col.doc(id).update({
+    'status': open ? 'open' : 'closed',
+    'updatedAt': FieldValue.serverTimestamp(),
+  });
+
+  Future<void> setStatus(String id, CommissionStatus status) =>
+      _col.doc(id).update({
+        'status': status.value,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+
+  Future<void> apply({
+    required Commission commission,
+    required String userId,
+    required String userName,
+    required String userPhotoUrl,
+    required String message,
+  }) => _col.doc(commission.id).collection('applications').doc(userId).set({
+    'userId': userId,
+    'userName': userName,
+    'userPhotoUrl': userPhotoUrl,
+    'message': message,
+    'status': CommissionApplicationStatus.pending.value,
+    'createdAt': FieldValue.serverTimestamp(),
+    'updatedAt': FieldValue.serverTimestamp(),
+  });
+
+  Future<void> respondToApplication({
+    required String commissionId,
+    required String applicantId,
+    required bool accept,
+  }) async {
+    final commissionRef = _col.doc(commissionId);
+    final applicationRef = commissionRef
+        .collection('applications')
+        .doc(applicantId);
+    final batch = appFirestore.batch();
+    batch.update(applicationRef, {
+      'status': accept
+          ? CommissionApplicationStatus.accepted.value
+          : CommissionApplicationStatus.rejected.value,
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+    if (accept) {
+      batch.update(commissionRef, {
+        'status': CommissionStatus.inProgress.value,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+    }
+    await batch.commit();
+  }
+
+  Future<void> withdrawApplication(String commissionId, String userId) =>
+      _col.doc(commissionId).collection('applications').doc(userId).update({
+        'status': CommissionApplicationStatus.withdrawn.value,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
 
   Future<void> delete(Commission commission) async {
+    final applications = _col.doc(commission.id).collection('applications');
+    while (true) {
+      final page = await applications.limit(400).get();
+      if (page.docs.isEmpty) break;
+      final batch = appFirestore.batch();
+      for (final application in page.docs) {
+        batch.delete(application.reference);
+      }
+      await batch.commit();
+    }
     await _col.doc(commission.id).delete();
     for (final url in commission.imageUrls) {
       try {
@@ -56,7 +162,9 @@ class CommissionService {
   Future<void> report(Commission commission, String uid, String reason) {
     final batch = appFirestore.batch();
     batch.set(
-      appFirestore.collection('reports').doc('commission_${commission.id}_$uid'),
+      appFirestore
+          .collection('reports')
+          .doc('commission_${commission.id}_$uid'),
       {
         'targetType': 'commission',
         'targetId': commission.id,
@@ -65,7 +173,9 @@ class CommissionService {
         'createdAt': FieldValue.serverTimestamp(),
       },
     );
-    batch.update(_col.doc(commission.id), {'reportCount': FieldValue.increment(1)});
+    batch.update(_col.doc(commission.id), {
+      'reportCount': FieldValue.increment(1),
+    });
     return batch.commit();
   }
 }

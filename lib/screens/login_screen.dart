@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/seal_logo.dart';
@@ -24,9 +25,8 @@ class _LoginScreenState extends State<LoginScreen> {
       _isLoading = false;
     });
     if (user == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('登入失敗，請再試一次')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('登入失敗，請再試一次')));
       return;
     }
     Navigator.of(context).pop(true);
@@ -38,6 +38,7 @@ class _LoginScreenState extends State<LoginScreen> {
       appBar: Navigator.of(context).canPop()
           ? AppBar(
               leading: TextButton(
+                style: cancelButtonStyle(context),
                 onPressed: () => Navigator.of(context).pop(false),
                 child: const Text('取消'),
               ),
@@ -61,12 +62,12 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
               ),
               const SizedBox(height: 6),
-              const Text(
+              Text(
                 'ART · PLATFORM',
                 style: TextStyle(
                   fontSize: 12,
                   letterSpacing: 5,
-                  color: AppColors.muted,
+                  color: context.appColors.muted,
                 ),
               ),
               const SizedBox(height: 56),
@@ -76,7 +77,9 @@ class _LoginScreenState extends State<LoginScreen> {
                       onPressed: _handleGoogleSignIn,
                       style: ElevatedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 24, vertical: 14),
+                          horizontal: 24,
+                          vertical: 14,
+                        ),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),

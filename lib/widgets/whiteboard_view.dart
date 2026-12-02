@@ -43,15 +43,17 @@ class _WhiteboardViewState extends State<WhiteboardView> {
   bool get _canDraw => !widget.group.locked || _isOwner;
 
   Offset _normalize(Offset local, Size size) => Offset(
-        (local.dx / size.width).clamp(0.0, 1.0),
-        (local.dy / size.height).clamp(0.0, 1.0),
-      );
+    (local.dx / size.width).clamp(0.0, 1.0),
+    (local.dy / size.height).clamp(0.0, 1.0),
+  );
 
   void _onStart(Offset local, Size size) {
     if (!_canDraw) return;
-    setState(() => _current
-      ..clear()
-      ..add(_normalize(local, size)));
+    setState(
+      () => _current
+        ..clear()
+        ..add(_normalize(local, size)),
+    );
   }
 
   void _onUpdate(Offset local, Size size) {
@@ -77,7 +79,9 @@ class _WhiteboardViewState extends State<WhiteboardView> {
         uid: widget.uid,
         color: _color.toARGB32(),
         width: _width,
-        points: [for (final p in kept) ...[p.dx, p.dy]],
+        points: [
+          for (final p in kept) ...[p.dx, p.dy],
+        ],
       );
     } catch (_) {
       if (mounted) _message('筆畫送出失敗，請稍後再試');
@@ -115,8 +119,15 @@ class _WhiteboardViewState extends State<WhiteboardView> {
       builder: (context) => AlertDialog(
         title: Text(title),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('取消')),
-          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('確定')),
+          TextButton(
+            style: cancelButtonStyle(context),
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('取消'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('確定'),
+          ),
         ],
       ),
     );
@@ -166,10 +177,12 @@ class _WhiteboardViewState extends State<WhiteboardView> {
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: AppColors.line),
+                        border: Border.all(color: context.appColors.line),
                         boxShadow: [
                           BoxShadow(
-                            color: AppColors.ink.withValues(alpha: 0.06),
+                            color: context.appColors.ink.withValues(
+                              alpha: 0.06,
+                            ),
                             blurRadius: 16,
                             offset: const Offset(0, 6),
                           ),
@@ -182,7 +195,8 @@ class _WhiteboardViewState extends State<WhiteboardView> {
                           return GestureDetector(
                             behavior: HitTestBehavior.opaque,
                             onPanStart: (d) => _onStart(d.localPosition, size),
-                            onPanUpdate: (d) => _onUpdate(d.localPosition, size),
+                            onPanUpdate: (d) =>
+                                _onUpdate(d.localPosition, size),
                             onPanEnd: (_) => _onEnd(),
                             onPanCancel: _onEnd,
                             onTapUp: (d) => _onTap(d.localPosition, size),
@@ -217,11 +231,14 @@ class _WhiteboardViewState extends State<WhiteboardView> {
         child: Container(
           width: double.infinity,
           padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(color: AppColors.tint, borderRadius: BorderRadius.circular(14)),
-          child: const Text(
+          decoration: BoxDecoration(
+            color: context.appColors.tint,
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Text(
             '白板已被房主鎖定，只有房主可以繪圖。',
             textAlign: TextAlign.center,
-            style: TextStyle(color: Color(0xFF5C544C)),
+            style: TextStyle(color: context.appColors.sub),
           ),
         ),
       );
@@ -247,13 +264,21 @@ class _WhiteboardViewState extends State<WhiteboardView> {
                         color: c,
                         shape: BoxShape.circle,
                         border: Border.all(
-                          color: _color == c ? AppColors.vermilion : AppColors.line,
+                          color: _color == c
+                              ? context.appColors.vermilion
+                              : context.appColors.line,
                           width: _color == c ? 3 : 1.5,
                         ),
                       ),
                       alignment: Alignment.center,
                       child: c == Colors.white
-                          ? const Text('擦', style: TextStyle(fontSize: 11, color: AppColors.muted))
+                          ? Text(
+                              '擦',
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: context.appColors.muted,
+                              ),
+                            )
                           : null,
                     ),
                   ),
@@ -282,11 +307,17 @@ class _WhiteboardViewState extends State<WhiteboardView> {
                 spacing: 4,
                 children: [
                   TextButton(
-                    onPressed: () => _service.setLocked(widget.group.id, !widget.group.locked),
+                    onPressed: () => _service.setLocked(
+                      widget.group.id,
+                      !widget.group.locked,
+                    ),
                     child: Text(widget.group.locked ? '解除鎖定' : '鎖定白板'),
                   ),
                   TextButton(
-                    onPressed: () => _confirm('清空整個白板？', () => _service.clearBoard(widget.group.id)),
+                    onPressed: () => _confirm(
+                      '清空整個白板？',
+                      () => _service.clearBoard(widget.group.id),
+                    ),
                     child: const Text('清空'),
                   ),
                   TextButton(onPressed: _publish, child: const Text('發布為作品')),

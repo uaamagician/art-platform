@@ -11,6 +11,7 @@ import '../services/auth_service.dart';
 import '../services/firestore_service.dart';
 import '../services/post_service.dart';
 import '../services/storage_service.dart';
+import '../theme/app_theme.dart';
 import '../utils/tag_utils.dart';
 import '../utils/time_utils.dart';
 import '../widgets/auth_guard.dart';
@@ -67,7 +68,14 @@ class _UploadScreenState extends State<UploadScreen> {
   static const _maxTags = 10;
   static const _collapsedPresetCount = 12;
   static const _imageExtensions = [
-    'jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp', 'heic', 'heif',
+    'jpg',
+    'jpeg',
+    'png',
+    'webp',
+    'gif',
+    'bmp',
+    'heic',
+    'heif',
   ];
 
   final _titleController = TextEditingController();
@@ -124,7 +132,10 @@ class _UploadScreenState extends State<UploadScreen> {
   }
 
   Future<List<String>> _loadCategories() async {
-    final snap = await appFirestore.collection('categories').orderBy('order').get();
+    final snap = await appFirestore
+        .collection('categories')
+        .orderBy('order')
+        .get();
     return snap.docs.map((d) => d.data()['name'] as String).toList();
   }
 
@@ -133,13 +144,15 @@ class _UploadScreenState extends State<UploadScreen> {
         .collection('tags')
         .where('type', isEqualTo: 'medium')
         .get();
-    final names = snap.docs.map((d) => d.data()['name'] as String).toList()..sort();
+    final names = snap.docs.map((d) => d.data()['name'] as String).toList()
+      ..sort();
     _presetTagNames = names;
     return names;
   }
 
   void _showMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   // ---- picking -------------------------------------------------------------
@@ -199,7 +212,10 @@ class _UploadScreenState extends State<UploadScreen> {
       final picker = ImagePicker();
       final List<XFile> files;
       if (_remainingImageSlots == 1) {
-        final file = await picker.pickImage(source: ImageSource.gallery, imageQuality: 90);
+        final file = await picker.pickImage(
+          source: ImageSource.gallery,
+          imageQuality: 90,
+        );
         files = file == null ? [] : [file];
       } else {
         files = await picker.pickMultiImage(
@@ -264,7 +280,9 @@ class _UploadScreenState extends State<UploadScreen> {
         if (_attachments.length >= _maxAttachments) break;
         final size = file.lengthSync() ?? await file.length() ?? 0;
         if (size > _maxAttachmentBytes) {
-          _showMessage('${file.name} 超過 ${_maxAttachmentBytes ~/ (1024 * 1024)}MB，已略過');
+          _showMessage(
+            '${file.name} 超過 ${_maxAttachmentBytes ~/ (1024 * 1024)}MB，已略過',
+          );
           continue;
         }
         _attachments.add(_PickedAttachment(file, size));
@@ -292,7 +310,9 @@ class _UploadScreenState extends State<UploadScreen> {
     _customTagController.clear();
     if (tag.isEmpty) return;
 
-    final preset = _presetTagNames.where((p) => normalizeTag(p) == tag).firstOrNull;
+    final preset = _presetTagNames
+        .where((p) => normalizeTag(p) == tag)
+        .firstOrNull;
     if (preset != null) {
       _togglePreset(preset, true);
       return;
@@ -307,7 +327,8 @@ class _UploadScreenState extends State<UploadScreen> {
 
   // ---- submit --------------------------------------------------------------
 
-  String _safeFileName(String name) => name.replaceAll(RegExp(r'[^\w.\-]'), '_');
+  String _safeFileName(String name) =>
+      name.replaceAll(RegExp(r'[^\w.\-]'), '_');
 
   Future<void> _submit() async {
     FocusScope.of(context).unfocus();
@@ -328,7 +349,8 @@ class _UploadScreenState extends State<UploadScreen> {
 
     final images = List<_PickedImage>.of(_images);
     final attachments = List<_PickedAttachment>.of(_attachments);
-    final totalBytes = images.fold<int>(0, (sum, i) => sum + i.bytes.length) +
+    final totalBytes =
+        images.fold<int>(0, (sum, i) => sum + i.bytes.length) +
         attachments.fold<int>(0, (sum, a) => sum + a.size);
     final transferred = List<int>.filled(images.length + attachments.length, 0);
 
@@ -336,7 +358,9 @@ class _UploadScreenState extends State<UploadScreen> {
       transferred[index] = done;
       if (!mounted || totalBytes == 0) return;
       final total = transferred.fold<int>(0, (sum, v) => sum + v);
-      setState(() => _progress = (total / totalBytes).clamp(0.0, 0.98).toDouble());
+      setState(
+        () => _progress = (total / totalBytes).clamp(0.0, 0.98).toDouble(),
+      );
     }
 
     setState(() {
@@ -353,7 +377,10 @@ class _UploadScreenState extends State<UploadScreen> {
     try {
       double? aspectRatio;
       try {
-        final codec = await ui.instantiateImageCodec(images.first.bytes, targetWidth: 200);
+        final codec = await ui.instantiateImageCodec(
+          images.first.bytes,
+          targetWidth: 200,
+        );
         final frame = await codec.getNextFrame();
         if (frame.image.height > 0) {
           aspectRatio = frame.image.width / frame.image.height;
@@ -366,15 +393,16 @@ class _UploadScreenState extends State<UploadScreen> {
         for (var i = 0; i < images.length; i++)
           storage
               .uploadBytes(
-                path: 'posts/${user.uid}/${postRef.id}/$i.${images[i].extension}',
+                path:
+                    'posts/${user.uid}/${postRef.id}/$i.${images[i].extension}',
                 bytes: images[i].bytes,
                 contentType: StorageService.imageMimeType(images[i].extension),
                 onProgress: (done, _) => report(i, done),
               )
               .then((file) {
-            uploadedPaths.add(file.path);
-            return file.url;
-          }),
+                uploadedPaths.add(file.path);
+                return file.url;
+              }),
       ];
 
       final attachmentUploads = <Future<PostAttachment>>[
@@ -476,7 +504,9 @@ class _UploadScreenState extends State<UploadScreen> {
                 padding: const EdgeInsets.only(bottom: 12),
                 child: Text(
                   '$_status ${(_progress * 100).round()}%，請不要離開此頁面',
-                  style: TextStyle(color: Theme.of(context).colorScheme.primary),
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
                 ),
               ),
             _sectionTitle('作品圖片（${_images.length}/$_maxImages）', '第一張為封面'),
@@ -522,13 +552,16 @@ class _UploadScreenState extends State<UploadScreen> {
         crossAxisAlignment: CrossAxisAlignment.baseline,
         textBaseline: TextBaseline.alphabetic,
         children: [
-          Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+          Text(
+            title,
+            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+          ),
           if (hint != null) ...[
             const SizedBox(width: 8),
             Flexible(
               child: Text(
                 hint,
-                style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                style: TextStyle(fontSize: 12, color: context.appColors.muted),
               ),
             ),
           ],
@@ -553,7 +586,7 @@ class _UploadScreenState extends State<UploadScreen> {
                   width: 104,
                   height: 104,
                   decoration: BoxDecoration(
-                    color: Colors.grey.shade200,
+                    color: context.appColors.line,
                     borderRadius: BorderRadius.circular(10),
                   ),
                   alignment: Alignment.center,
@@ -592,7 +625,7 @@ class _UploadScreenState extends State<UploadScreen> {
                   errorBuilder: (context, error, stackTrace) => Container(
                     width: 104,
                     height: 104,
-                    color: Colors.grey.shade200,
+                    color: context.appColors.line,
                     alignment: Alignment.center,
                     child: Text(image.extension.toUpperCase()),
                   ),
@@ -603,7 +636,10 @@ class _UploadScreenState extends State<UploadScreen> {
                   top: 4,
                   left: 4,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
                     decoration: BoxDecoration(
                       color: Theme.of(context).colorScheme.primary,
                       borderRadius: BorderRadius.circular(8),
@@ -625,12 +661,18 @@ class _UploadScreenState extends State<UploadScreen> {
               index > 0
                   ? TextButton(
                       style: smallButton,
-                      onPressed: () => setState(() => _images.insert(0, _images.removeAt(index))),
+                      onPressed: () => setState(
+                        () => _images.insert(0, _images.removeAt(index)),
+                      ),
                       child: const Text('設封面'),
                     )
                   : const SizedBox.shrink(),
               TextButton(
-                style: smallButton,
+                style: smallButton.copyWith(
+                  foregroundColor: const WidgetStatePropertyAll(
+                    AppPalette.deleteColor,
+                  ),
+                ),
                 onPressed: () => setState(() => _images.removeAt(index)),
                 child: const Text('移除'),
               ),
@@ -698,8 +740,11 @@ class _UploadScreenState extends State<UploadScreen> {
                 ),
                 if (names.length > _collapsedPresetCount)
                   TextButton(
-                    onPressed: () => setState(() => _showAllPresets = !_showAllPresets),
-                    child: Text(_showAllPresets ? '收合' : '顯示全部 ${names.length} 個媒材標籤'),
+                    onPressed: () =>
+                        setState(() => _showAllPresets = !_showAllPresets),
+                    child: Text(
+                      _showAllPresets ? '收合' : '顯示全部 ${names.length} 個媒材標籤',
+                    ),
                   ),
               ],
             );
@@ -720,7 +765,10 @@ class _UploadScreenState extends State<UploadScreen> {
               ),
             ),
             const SizedBox(width: 8),
-            FilledButton.tonal(onPressed: _addCustomTag, child: const Text('新增')),
+            FilledButton.tonal(
+              onPressed: _addCustomTag,
+              child: const Text('新增'),
+            ),
           ],
         ),
         if (_customTags.isNotEmpty) ...[
@@ -751,9 +799,9 @@ class _UploadScreenState extends State<UploadScreen> {
             margin: const EdgeInsets.only(bottom: 8),
             padding: const EdgeInsets.only(left: 12),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: context.appColors.card,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.grey.shade200),
+              border: Border.all(color: context.appColors.line),
             ),
             child: Row(
               children: [
@@ -768,12 +816,18 @@ class _UploadScreenState extends State<UploadScreen> {
                       ),
                       Text(
                         formatFileSize(_attachments[i].size),
-                        style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: context.appColors.muted,
+                        ),
                       ),
                     ],
                   ),
                 ),
                 TextButton(
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppPalette.deleteColor,
+                  ),
                   onPressed: () => setState(() => _attachments.removeAt(i)),
                   child: const Text('移除'),
                 ),
@@ -781,7 +835,9 @@ class _UploadScreenState extends State<UploadScreen> {
             ),
           ),
         OutlinedButton(
-          onPressed: _attachments.length >= _maxAttachments ? null : _pickAttachments,
+          onPressed: _attachments.length >= _maxAttachments
+              ? null
+              : _pickAttachments,
           child: Text('新增檔案（${_attachments.length}/$_maxAttachments）'),
         ),
       ],
@@ -795,23 +851,28 @@ class _UploadScreenState extends State<UploadScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.appColors.card,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: showError ? Colors.red.shade400 : Colors.grey.shade300,
+          color: showError ? context.appColors.danger : context.appColors.line,
           width: showError ? 1.5 : 1,
         ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('安全標籤（必填）', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+          const Text(
+            '安全標籤（必填）',
+            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+          ),
           const SizedBox(height: 4),
           Text(
             showError ? '兩項都需要回答才能發布' : '兩項都需要回答，讓大家自行選擇是否要看到',
             style: TextStyle(
               fontSize: 12,
-              color: showError ? Colors.red.shade600 : Colors.grey.shade600,
+              color: showError
+                  ? context.appColors.danger
+                  : context.appColors.muted,
             ),
           ),
           const SizedBox(height: 16),
@@ -843,7 +904,10 @@ class _UploadScreenState extends State<UploadScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-        Text(hint, style: TextStyle(fontSize: 12, color: Colors.grey.shade600)),
+        Text(
+          hint,
+          style: TextStyle(fontSize: 12, color: context.appColors.muted),
+        ),
         const SizedBox(height: 8),
         SizedBox(
           width: double.infinity,

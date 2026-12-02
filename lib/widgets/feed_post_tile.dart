@@ -16,7 +16,8 @@ class FeedPostTile extends StatelessWidget {
 
   const FeedPostTile({super.key, required this.post, required this.onTap});
 
-  static const _footerStyle = TextStyle(fontSize: 11, color: AppColors.faint);
+  TextStyle _footerStyle(BuildContext context) =>
+      TextStyle(fontSize: 11, color: context.appColors.faint);
 
   @override
   Widget build(BuildContext context) {
@@ -24,15 +25,13 @@ class FeedPostTile extends StatelessWidget {
 
     return Container(
       clipBehavior: Clip.antiAlias,
-      decoration: cardDecoration(radius: 16),
+      decoration: cardDecoration(context, radius: 16),
       child: InkWell(
         onTap: onTap,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildArtwork(
-              (post.aspectRatio ?? 1.0).clamp(0.75, 1.4).toDouble(),
-            ),
+            _buildArtwork(context),
             Padding(
               padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
               child: Column(
@@ -81,20 +80,44 @@ class FeedPostTile extends StatelessWidget {
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  if (post.description.isNotEmpty) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      post.description,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: _footerStyle,
-                    ),
-                  ],
+                  const SizedBox(height: 2),
+                  SizedBox(
+                    height: 14,
+                    child: post.description.isEmpty
+                        ? null
+                        : Text(
+                            post.description,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: _footerStyle(context),
+                          ),
+                  ),
                   const SizedBox(height: 2),
                   Row(
                     children: [
                       FeedLikeButton(post: post, compact: true),
-                      Text('留言 ${post.commentsCount}', style: _footerStyle),
+                      const SizedBox(width: 6),
+                      Tooltip(
+                        message: '留言 ${post.commentsCount}',
+                        child: Semantics(
+                          label: '留言 ${post.commentsCount}',
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.chat_bubble_outline,
+                                size: 12,
+                                color: context.appColors.faint,
+                              ),
+                              const SizedBox(width: 3),
+                              Text(
+                                '${post.commentsCount}',
+                                style: _footerStyle(context),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
                       const SizedBox(width: 4),
                       Expanded(
                         child: Text(
@@ -102,7 +125,7 @@ class FeedPostTile extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           textAlign: TextAlign.right,
-                          style: _footerStyle,
+                          style: _footerStyle(context),
                         ),
                       ),
                     ],
@@ -116,19 +139,32 @@ class FeedPostTile extends StatelessWidget {
     );
   }
 
-  Widget _buildArtwork(double aspectRatio) => AspectRatio(
-    aspectRatio: aspectRatio,
-    child: CachedNetworkImage(
-      imageUrl: post.imageUrl,
-      width: double.infinity,
-      fit: BoxFit.cover,
-      placeholder: (context, url) => const ColoredBox(
-        color: AppColors.tint,
-        child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
-      ),
-      errorWidget: (context, url, error) => const ColoredBox(
-        color: AppColors.tint,
-        child: Center(child: Icon(Icons.image_not_supported_outlined)),
+  Widget _buildArtwork(BuildContext context) => Container(
+    padding: const EdgeInsets.all(1.5),
+    decoration: BoxDecoration(
+      color: context.appColors.fillLine,
+      borderRadius: BorderRadius.circular(15),
+    ),
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(13),
+      child: AspectRatio(
+        aspectRatio: 1,
+        child: ColoredBox(
+          color: context.appColors.fill,
+          child: CachedNetworkImage(
+            imageUrl: post.imageUrl,
+            width: double.infinity,
+            fit: BoxFit.contain,
+            placeholder: (context, url) => ColoredBox(
+              color: context.appColors.tint,
+              child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+            ),
+            errorWidget: (context, url, error) => ColoredBox(
+              color: context.appColors.tint,
+              child: Center(child: Icon(Icons.image_not_supported_outlined)),
+            ),
+          ),
+        ),
       ),
     ),
   );

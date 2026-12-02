@@ -67,17 +67,17 @@ class _CreatorDirectoryState extends State<CreatorDirectory> {
     }
 
     return RefreshIndicator(
-      color: AppColors.vermilion,
+      color: context.appColors.vermilion,
       onRefresh: _load,
       child: creators.isEmpty
           ? ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              children: const [
+              children: [
                 SizedBox(height: 120),
                 Center(
                   child: Text(
                     '還沒有創作者',
-                    style: TextStyle(color: AppColors.muted),
+                    style: TextStyle(color: context.appColors.muted),
                   ),
                 ),
               ],
@@ -90,7 +90,7 @@ class _CreatorDirectoryState extends State<CreatorDirectory> {
               itemBuilder: (context, index) {
                 final p = creators[index];
                 return Material(
-                  color: Colors.white,
+                  color: context.appColors.card,
                   borderRadius: BorderRadius.circular(22),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(22),
@@ -138,7 +138,11 @@ class _CreatorDirectoryState extends State<CreatorDirectory> {
                                       Icons.people_alt_outlined,
                                       p.postCount,
                                     ),
-                                    _stat(Icons.favorite, p.likedCount),
+                                    _stat(
+                                      Icons.favorite,
+                                      p.likedCount,
+                                      iconColor: AppPalette.likeColor,
+                                    ),
                                     _stat(
                                       Icons.chat_bubble_outline,
                                       p.commentCount,
@@ -151,7 +155,7 @@ class _CreatorDirectoryState extends State<CreatorDirectory> {
                           const SizedBox(width: 8),
                           FollowButton(
                             targetUid: p.uid,
-                            primaryColor: const Color(0xFF5867E8),
+                            primaryColor: context.appColors.primary,
                           ),
                         ],
                       ),
@@ -163,14 +167,14 @@ class _CreatorDirectoryState extends State<CreatorDirectory> {
     );
   }
 
-  Widget _stat(IconData icon, int count) => Row(
+  Widget _stat(IconData icon, int count, {Color? iconColor}) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      Icon(icon, size: 13, color: AppColors.muted),
+      Icon(icon, size: 13, color: iconColor ?? context.appColors.muted),
       const SizedBox(width: 3),
       Text(
         '$count',
-        style: const TextStyle(fontSize: 11, color: AppColors.muted),
+        style: TextStyle(fontSize: 11, color: context.appColors.muted),
       ),
     ],
   );

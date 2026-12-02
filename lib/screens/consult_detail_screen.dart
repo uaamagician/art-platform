@@ -141,6 +141,7 @@ class _ConsultDetailScreenState extends State<ConsultDetailScreen> {
         title: Text(title),
         actions: [
           TextButton(
+            style: cancelButtonStyle(context),
             onPressed: () => Navigator.pop(context, false),
             child: const Text('取消'),
           ),
@@ -174,6 +175,9 @@ class _ConsultDetailScreenState extends State<ConsultDetailScreen> {
             actions: [
               if (isOwner)
                 TextButton(
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppPalette.deleteColor,
+                  ),
                   onPressed: () => _confirm('刪除這則諮詢？', () async {
                     await _service.delete(consult);
                     if (context.mounted) Navigator.of(context).pop();
@@ -210,7 +214,7 @@ class _ConsultDetailScreenState extends State<ConsultDetailScreen> {
                 constraints: BoxConstraints(
                   maxHeight: MediaQuery.of(context).size.height * 0.4,
                 ),
-                color: AppColors.tint,
+                color: context.appColors.tint,
                 width: double.infinity,
                 child: CachedNetworkImage(
                   imageUrl: c.imageUrl,
@@ -253,15 +257,13 @@ class _ConsultDetailScreenState extends State<ConsultDetailScreen> {
                           children: [
                             Text(
                               c.userName.isNotEmpty ? c.userName : '創作者',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
-                              ),
+                              style: TextStyle(fontWeight: FontWeight.w700),
                             ),
                             Text(
                               timeAgo(c.createdAt),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 12,
-                                color: AppColors.muted,
+                                color: context.appColors.muted,
                               ),
                             ),
                           ],
@@ -298,9 +300,9 @@ class _ConsultDetailScreenState extends State<ConsultDetailScreen> {
                     Center(
                       child: Column(
                         children: [
-                          const Text(
+                          Text(
                             '回覆載入失敗，請確認網路連線',
-                            style: TextStyle(color: AppColors.muted),
+                            style: TextStyle(color: context.appColors.muted),
                           ),
                           TextButton(
                             onPressed: () => setState(
@@ -317,12 +319,12 @@ class _ConsultDetailScreenState extends State<ConsultDetailScreen> {
                       child: Center(child: CircularProgressIndicator()),
                     )
                   else if (floors.isEmpty)
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.symmetric(vertical: 28),
                       child: Center(
                         child: Text(
                           '還沒有人回覆，來蓋第一樓吧',
-                          style: TextStyle(color: AppColors.muted),
+                          style: TextStyle(color: context.appColors.muted),
                         ),
                       ),
                     )
@@ -346,9 +348,9 @@ class _ConsultDetailScreenState extends State<ConsultDetailScreen> {
       margin: const EdgeInsets.symmetric(vertical: 6),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.appColors.card,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.line),
+        border: Border.all(color: context.appColors.line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -361,13 +363,13 @@ class _ConsultDetailScreenState extends State<ConsultDetailScreen> {
                   vertical: 3,
                 ),
                 decoration: BoxDecoration(
-                  color: AppColors.ink,
+                  color: context.appColors.primary,
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
                   '${floor.floor} 樓',
-                  style: const TextStyle(
-                    color: Colors.white,
+                  style: TextStyle(
+                    color: context.appColors.onPrimary,
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
                   ),
@@ -392,21 +394,21 @@ class _ConsultDetailScreenState extends State<ConsultDetailScreen> {
                   '${floor.userName.isNotEmpty ? floor.userName : '創作者'}  ·  ${timeAgo(floor.createdAt)}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12.5,
-                    color: AppColors.muted,
+                    color: context.appColors.muted,
                   ),
                 ),
               ),
               if (floor.userId == c.userId)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.only(right: 4),
                   child: Text(
                     '原PO',
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.vermilion,
+                      color: context.appColors.vermilion,
                     ),
                   ),
                 ),
@@ -415,7 +417,7 @@ class _ConsultDetailScreenState extends State<ConsultDetailScreen> {
                   style: TextButton.styleFrom(
                     minimumSize: const Size(0, 30),
                     padding: const EdgeInsets.symmetric(horizontal: 8),
-                    foregroundColor: AppColors.muted,
+                    foregroundColor: AppPalette.deleteColor,
                   ),
                   onPressed: () => _confirm(
                     '刪除這一樓？',
@@ -427,7 +429,7 @@ class _ConsultDetailScreenState extends State<ConsultDetailScreen> {
           ),
           const SizedBox(height: 10),
           if (floor.deleted)
-            const Text('此樓已刪除', style: TextStyle(color: AppColors.muted))
+            Text('此樓已刪除', style: TextStyle(color: context.appColors.muted))
           else ...[
             if (floor.text.isNotEmpty)
               Text(floor.text, style: const TextStyle(height: 1.55)),
@@ -443,13 +445,13 @@ class _ConsultDetailScreenState extends State<ConsultDetailScreen> {
                     fit: BoxFit.cover,
                     placeholder: (context, url) => Container(
                       height: 200,
-                      color: AppColors.tint,
+                      color: context.appColors.tint,
                       alignment: Alignment.center,
                       child: const CircularProgressIndicator(strokeWidth: 2),
                     ),
                     errorWidget: (context, url, error) => Container(
                       height: 120,
-                      color: AppColors.tint,
+                      color: context.appColors.tint,
                       alignment: Alignment.center,
                       child: const Text('圖片載入失敗'),
                     ),
@@ -469,9 +471,9 @@ class _ConsultDetailScreenState extends State<ConsultDetailScreen> {
     return SafeArea(
       child: Container(
         padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          border: Border(top: BorderSide(color: AppColors.line)),
+        decoration: BoxDecoration(
+          color: context.appColors.panel,
+          border: Border(top: BorderSide(color: context.appColors.line)),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -491,13 +493,16 @@ class _ConsultDetailScreenState extends State<ConsultDetailScreen> {
                       ),
                     ),
                     const SizedBox(width: 10),
-                    const Expanded(
+                    Expanded(
                       child: Text(
                         '已附上改圖',
-                        style: TextStyle(color: AppColors.muted),
+                        style: TextStyle(color: context.appColors.muted),
                       ),
                     ),
                     TextButton(
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppPalette.deleteColor,
+                      ),
                       onPressed: () => setState(() => _attachment = null),
                       child: const Text('移除'),
                     ),

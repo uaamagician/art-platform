@@ -13,16 +13,19 @@ void showComingSoon(BuildContext context) {
 class DemoBanner extends StatelessWidget {
   final EdgeInsetsGeometry margin;
 
-  const DemoBanner({super.key, this.margin = const EdgeInsets.fromLTRB(16, 4, 16, 8)});
+  const DemoBanner({
+    super.key,
+    this.margin = const EdgeInsets.fromLTRB(16, 4, 16, 8),
+  });
 
   @override
   Widget build(BuildContext context) {
     return Padding(
       padding: margin,
-      child: const Text(
+      child: Text(
         '版面示意（示範資料），功能開發中',
         textAlign: TextAlign.center,
-        style: TextStyle(fontSize: 12, color: AppColors.faint),
+        style: TextStyle(fontSize: 12, color: context.appColors.faint),
       ),
     );
   }
@@ -63,15 +66,20 @@ class DemoPersonRow extends StatelessWidget {
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       leading: CircleAvatar(
         radius: 24,
-        backgroundColor: AppColors.avatarBg,
+        backgroundColor: context.appColors.avatarBg,
         child: Text(
           name.characters.first,
-          style: const TextStyle(
-              color: AppColors.avatarText, fontSize: 19, fontWeight: FontWeight.w700),
+          style: TextStyle(
+            color: context.appColors.avatarText,
+            fontSize: 19,
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ),
       title: Text(name, style: const TextStyle(fontWeight: FontWeight.w700)),
-      subtitle: bio.isEmpty ? null : Text(bio, maxLines: 1, overflow: TextOverflow.ellipsis),
+      subtitle: bio.isEmpty
+          ? null
+          : Text(bio, maxLines: 1, overflow: TextOverflow.ellipsis),
       trailing: const DemoPill('追蹤'),
       onTap: () => showComingSoon(context),
     );

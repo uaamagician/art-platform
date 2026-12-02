@@ -24,13 +24,13 @@ class _FeedSkeletonState extends State<FeedSkeleton>
   }
 
   Widget _bar(double width, double height) => Container(
-        width: width,
-        height: height,
-        decoration: BoxDecoration(
-          color: AppColors.tint,
-          borderRadius: BorderRadius.circular(8),
-        ),
-      );
+    width: width,
+    height: height,
+    decoration: BoxDecoration(
+      color: context.appColors.tint,
+      borderRadius: BorderRadius.circular(8),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -45,9 +45,9 @@ class _FeedSkeletonState extends State<FeedSkeleton>
               margin: const EdgeInsets.fromLTRB(14, 7, 14, 7),
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: context.appColors.card,
                 borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: AppColors.line),
+                border: Border.all(color: context.appColors.line),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -57,15 +57,19 @@ class _FeedSkeletonState extends State<FeedSkeleton>
                       Container(
                         width: 42,
                         height: 42,
-                        decoration: const BoxDecoration(
-                          color: AppColors.tint,
+                        decoration: BoxDecoration(
+                          color: context.appColors.tint,
                           shape: BoxShape.circle,
                         ),
                       ),
                       const SizedBox(width: 12),
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [_bar(110, 14), const SizedBox(height: 6), _bar(170, 11)],
+                        children: [
+                          _bar(110, 14),
+                          const SizedBox(height: 6),
+                          _bar(170, 11),
+                        ],
                       ),
                     ],
                   ),
@@ -73,7 +77,7 @@ class _FeedSkeletonState extends State<FeedSkeleton>
                   Container(
                     height: 260,
                     decoration: BoxDecoration(
-                      color: AppColors.tint,
+                      color: context.appColors.tint,
                       borderRadius: BorderRadius.circular(16),
                     ),
                   ),

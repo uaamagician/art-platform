@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../models/commission.dart';
@@ -9,6 +11,7 @@ import '../services/content_filter_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/disclaimer.dart';
 import 'auth_guard.dart';
+import 'commission_budget_filter_dialog.dart';
 import 'commission_card.dart';
 import 'segment_tabs.dart';
 
@@ -26,6 +29,10 @@ class _CommissionListState extends State<CommissionList> {
   List<Commission>? _all;
   Object? _error;
   int _filter = 0;
+  int? _budgetMin;
+  int? _budgetMax;
+  Timer? _expiryTimer;
+  DateTime? _scheduledDeadline;
 
   @override
   void initState() {
@@ -41,12 +48,45 @@ class _CommissionListState extends State<CommissionList> {
         _all = list;
         _error = null;
       });
+      _scheduleExpiry(list);
     } catch (e) {
       if (!mounted) return;
       setState(() {
         if (_all == null) _error = e;
       });
     }
+  }
+
+  @override
+  void dispose() {
+    _expiryTimer?.cancel();
+    super.dispose();
+  }
+
+  void _scheduleExpiry(List<Commission> commissions) {
+    DateTime? nextDeadline;
+    final now = DateTime.now();
+    for (final commission in commissions) {
+      final deadline = commission.deadline?.toDate();
+      if (deadline != null &&
+          deadline.isAfter(now) &&
+          (nextDeadline == null || deadline.isBefore(nextDeadline))) {
+        nextDeadline = deadline;
+      }
+    }
+    if (nextDeadline == _scheduledDeadline) return;
+    _expiryTimer?.cancel();
+    _scheduledDeadline = nextDeadline;
+    if (nextDeadline == null) return;
+    _expiryTimer = Timer(
+      nextDeadline.difference(now) + const Duration(milliseconds: 1),
+      () {
+        if (!mounted) return;
+        setState(() {});
+        _scheduledDeadline = null;
+        _scheduleExpiry(_all ?? const []);
+      },
+    );
   }
 
   Future<void> _publish() async {
@@ -64,12 +104,50 @@ class _CommissionListState extends State<CommissionList> {
     }
   }
 
+  Future<void> _showBudgetFilter() async {
+    final result = await showDialog<Map<String, int?>>(
+      context: context,
+      builder: (context) => CommissionBudgetFilterDialog(
+        initialMin: _budgetMin,
+        initialMax: _budgetMax,
+      ),
+    );
+    if (result == null || !mounted) return;
+    setState(() {
+      _budgetMin = result['min'];
+      _budgetMax = result['max'];
+    });
+  }
+
+  bool _matchesBudget(Commission commission) {
+    if (_budgetMin == null && _budgetMax == null) return true;
+    if (commission.budgetMin == null && commission.budgetMax == null) {
+      return false;
+    }
+
+    final listingMin = commission.budgetMin ?? 0;
+    final listingMax = commission.budgetMax;
+    if (_budgetMax != null && listingMin > _budgetMax!) return false;
+    if (_budgetMin != null && listingMax != null && listingMax < _budgetMin!) {
+      return false;
+    }
+    return true;
+  }
+
+  String get _budgetFilterLabel {
+    if (_budgetMin == null && _budgetMax == null) return '預算篩選';
+    final min = _budgetMin == null ? '不限' : 'NT\$${_budgetMin!}';
+    final max = _budgetMax == null ? '不限' : 'NT\$${_budgetMax!}';
+    return '$min – $max';
+  }
+
   List<Commission> _visible(List<Commission> all) {
     final me = AuthService().currentUser?.uid;
     final showNsfw = ContentFilterService.instance.showNsfw;
     return all.where((c) {
       if (_filter == 1 && c.type != CommissionType.request) return false;
       if (_filter == 2 && c.type != CommissionType.offer) return false;
+      if (!_matchesBudget(c)) return false;
       if (c.userId == me) return true;
       if (c.hiddenByReports) return false;
       if (c.isNsfw && !showNsfw) return false;
@@ -84,13 +162,29 @@ class _CommissionListState extends State<CommissionList> {
         Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-              child: SegmentTabs(
-                labels: const ['全部', '委託需求', '接單展示'],
-                selected: _filter,
-                backgroundColor: const Color(0xFFFFECEC),
-                selectedColor: const Color(0xFFFFA3A8),
-                onChanged: (i) => setState(() => _filter = i),
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+              child: Column(
+                children: [
+                  SegmentTabs(
+                    labels: const ['全部', '委託需求', '接單展示'],
+                    selected: _filter,
+                    backgroundColor: context.appColors.tint,
+                    selectedColor: context.appColors.toggleSelected,
+                    onChanged: (i) => setState(() => _filter = i),
+                  ),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton.icon(
+                      onPressed: _showBudgetFilter,
+                      icon: Icon(
+                        _budgetMin == null && _budgetMax == null
+                            ? Icons.filter_alt_outlined
+                            : Icons.filter_alt,
+                      ),
+                      label: Text(_budgetFilterLabel),
+                    ),
+                  ),
+                ],
               ),
             ),
             Expanded(child: _buildList()),
@@ -104,20 +198,20 @@ class _CommissionListState extends State<CommissionList> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 13),
               decoration: BoxDecoration(
-                color: AppColors.ink,
+                color: context.appColors.ink,
                 borderRadius: BorderRadius.circular(26),
                 boxShadow: [
                   BoxShadow(
-                    color: AppColors.ink.withValues(alpha: 0.25),
+                    color: context.appColors.ink.withValues(alpha: 0.25),
                     blurRadius: 14,
                     offset: const Offset(0, 5),
                   ),
                 ],
               ),
-              child: const Text(
+              child: Text(
                 '發布委託',
                 style: TextStyle(
-                  color: Colors.white,
+                  color: context.appColors.paper,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -154,7 +248,7 @@ class _CommissionListState extends State<CommissionList> {
       builder: (context, _) {
         final list = _visible(_all!);
         return RefreshIndicator(
-          color: AppColors.vermilion,
+          color: context.appColors.vermilion,
           onRefresh: _load,
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
@@ -162,12 +256,12 @@ class _CommissionListState extends State<CommissionList> {
             children: [
               _notice(context),
               if (list.isEmpty)
-                const Padding(
+                Padding(
                   padding: EdgeInsets.only(top: 80),
                   child: Center(
                     child: Text(
                       '目前沒有委託',
-                      style: TextStyle(color: AppColors.muted),
+                      style: TextStyle(color: context.appColors.muted),
                     ),
                   ),
                 )
@@ -197,18 +291,18 @@ class _CommissionListState extends State<CommissionList> {
       margin: const EdgeInsets.fromLTRB(14, 0, 14, 6),
       padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
       decoration: BoxDecoration(
-        color: AppColors.tint,
+        color: context.appColors.tint,
         borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
         children: [
-          const Expanded(
+          Expanded(
             child: Text(
-              '平台只刊登委託資訊，交易與付款請在站外自行確認。',
+              '平台提供應徵與詢問管理，交易與付款請在站外自行確認。',
               style: TextStyle(
                 fontSize: 12.5,
                 height: 1.4,
-                color: Color(0xFF5C544C),
+                color: context.appColors.sub,
               ),
             ),
           ),
