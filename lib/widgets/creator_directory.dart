@@ -141,7 +141,6 @@ class _CreatorDirectoryState extends State<CreatorDirectory> {
                                     _stat(
                                       Icons.favorite,
                                       p.likedCount,
-                                      iconColor: AppPalette.likeColor,
                                     ),
                                     _stat(
                                       Icons.chat_bubble_outline,
