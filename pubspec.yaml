@@ -48,6 +48,7 @@ dependencies:
   url_launcher: ^6.3.2
   cloud_functions: ^6.5.1
 
+  material_ui: any
 dev_dependencies:
   flutter_test:
     sdk: flutter

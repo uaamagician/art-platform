@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// "Ink & seal" palette: blush paper, ink text, vermilion accent.
 class AppColors {

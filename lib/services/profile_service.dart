@@ -120,6 +120,13 @@ class ProfileService {
     }
   }
 
+  /// Updates the user's public profile photo. new_add
+  Future<void> updatePhotoUrl(String uid, String photoUrl) async {
+    await _profiles.doc(uid).set({
+      'photoUrl': photoUrl,
+    }, SetOptions(merge: true));
+  }
+
   /// Saves the bio and refreshes the copy stored on the user's own posts
   /// (posts keep a denormalized userBio so the feed needs no extra reads).
   Future<void> updateBio(String uid, String bio) async {

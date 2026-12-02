@@ -1,5 +1,5 @@
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_theme.dart';
 
@@ -27,7 +27,10 @@ class UserAvatar extends StatelessWidget {
       radius: radius,
       backgroundColor: scheme.primaryContainer,
       backgroundImage: photoUrl.isNotEmpty
-          ? CachedNetworkImageProvider(photoUrl)
+          //? CachedNetworkImageProvider(photoUrl)
+          ? CachedNetworkImageProvider(
+            '$photoUrl${photoUrl.contains('?') ? '&' : '?'}v=${photoUrl.hashCode}',
+          ) //testing_by_gene
           : null,
       child: photoUrl.isEmpty
           ? Text(
