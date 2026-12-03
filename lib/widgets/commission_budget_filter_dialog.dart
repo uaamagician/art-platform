@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../theme/app_theme.dart';
+import '../utils/integer_amount_input_formatter.dart';
 
 class CommissionBudgetFilterDialog extends StatefulWidget {
   const CommissionBudgetFilterDialog({
@@ -74,7 +74,7 @@ class _CommissionBudgetFilterDialogState
       TextField(
         controller: controller,
         keyboardType: TextInputType.number,
-        inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+        inputFormatters: const [IntegerAmountInputFormatter()],
         decoration: const InputDecoration(hintText: '輸入金額'),
       ),
     ],

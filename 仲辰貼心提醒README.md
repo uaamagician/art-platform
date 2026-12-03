@@ -153,7 +153,7 @@ Google 登入會檢查你電腦上簽章憑證的指紋（SHA-1），**每台電
 firebase deploy --only firestore:rules,storage --project art-platform-a2f95
 ```
 
-探索頁的熱門標籤目前依最近 500 篇作品各自使用標籤的篇數，加上既有 `searchCount` 排序，顯示前三名；不再依賴 `usageCount`，因此舊作品也會納入近期統計。這是 App 端唯讀即時計算，不會回填或修改 Firestore。`searchCount` 由登入使用者搜尋 `#標籤` 時累加，同一使用者對同一標籤每天最多計一次；訪客搜尋不會計入。搜尋統計由 `recordTagSearch` Cloud Function 寫入，App 端不能直接修改。
+探索頁的熱門標籤依最近 500 篇作品中各標籤出現的篇數，加上既有 `searchCount` 排序，顯示全部有分數的標籤；不依賴 `usageCount`，近期作品上的標籤即使沒有標籤文件也會納入統計。這是 App 端唯讀即時計算，不會回填或修改 Firestore。登入使用者搜尋 `#標籤` 時會由 `recordTagSearch` Cloud Function 累加 `searchCount`；訪客搜尋不會計入，App 端不能直接修改搜尋次數。
 
 本機驗證熱門標籤 Function（不會寫入線上資料庫）：
 

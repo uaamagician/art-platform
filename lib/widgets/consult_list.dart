@@ -2,8 +2,10 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../models/consult.dart';
+import '../screens/consult_edit_screen.dart';
 import '../screens/consult_create_screen.dart';
 import '../screens/consult_detail_screen.dart';
+import '../services/auth_service.dart';
 import '../services/consult_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/time_utils.dart';
@@ -58,6 +60,30 @@ class _ConsultListState extends State<ConsultList> {
         ScaffoldMessenger.of(context)
             .showSnackBar(const SnackBar(content: Text('諮詢已發布')));
       }
+    }
+  }
+
+  Future<void> _edit(Consult consult) async {
+    if (!await ensureSignedIn(context)) return;
+    if (!mounted) return;
+    final user = AuthService().currentUser;
+    if (user == null) return;
+
+    final sent = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (context) =>
+            ConsultEditScreen(consult: consult, userId: user.uid),
+      ),
+    );
+    if (!mounted) return;
+    await _load();
+    if (sent == true && mounted) {
+      await Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (context) => ConsultDetailScreen(consultId: consult.id),
+        ),
+      );
+      await _load();
     }
   }
 
@@ -202,23 +228,14 @@ class _ConsultListState extends State<ConsultList> {
                       Positioned(
                         right: 10,
                         bottom: 10,
-                        child: Tooltip(
-                          message: '開啟圖片編輯討論',
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: context.appColors.panel,
-                              shape: BoxShape.circle,
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.18),
-                                  blurRadius: 8,
-                                ),
-                              ],
-                            ),
-                            child: const Padding(
-                              padding: EdgeInsets.all(9),
-                              child: Icon(Icons.edit_outlined, size: 19),
-                            ),
+                        child: Material(
+                          color: context.appColors.panel,
+                          shape: const CircleBorder(),
+                          elevation: 3,
+                          child: IconButton(
+                            tooltip: '用畫板改圖',
+                            onPressed: () => _edit(item),
+                            icon: const Icon(Icons.edit_outlined, size: 19),
                           ),
                         ),
                       ),

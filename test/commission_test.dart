@@ -46,6 +46,13 @@ void main() {
     expect(_commission(budgetText: 'NT\$1,500 起').budgetLabel, 'NT\$1,500 起');
   });
 
+  test('formats a fixed integer budget without a range', () {
+    expect(
+      _commission(budgetMin: 1500, budgetMax: 1500).budgetLabel,
+      'NT\$1,500',
+    );
+  });
+
   test('expired open commissions are not available for applications', () {
     final expired = _commission(
       deadline: Timestamp.fromDate(

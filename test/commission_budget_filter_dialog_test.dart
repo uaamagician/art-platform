@@ -1,9 +1,41 @@
 import 'package:art_platform/theme/app_theme.dart';
+import 'package:art_platform/utils/integer_amount_input_formatter.dart';
 import 'package:art_platform/widgets/commission_budget_filter_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test(
+    'rejects decimal amounts without changing them into another integer',
+    () {
+      const formatter = IntegerAmountInputFormatter();
+      const oldValue = TextEditingValue(
+        text: '1500',
+        selection: TextSelection.collapsed(offset: 4),
+      );
+      const decimalValue = TextEditingValue(
+        text: '1500.5',
+        selection: TextSelection.collapsed(offset: 6),
+      );
+
+      expect(formatter.formatEditUpdate(oldValue, decimalValue), oldValue);
+    },
+  );
+
+  test('commission formatter rejects amounts with a leading zero', () {
+    const formatter = IntegerAmountInputFormatter(disallowLeadingZero: true);
+    const oldValue = TextEditingValue(
+      text: '',
+      selection: TextSelection.collapsed(offset: 0),
+    );
+    const leadingZeroValue = TextEditingValue(
+      text: '0123',
+      selection: TextSelection.collapsed(offset: 4),
+    );
+
+    expect(formatter.formatEditUpdate(oldValue, leadingZeroValue), oldValue);
+  });
+
   testWidgets('closes cleanly after applying from a focused budget field', (
     tester,
   ) async {

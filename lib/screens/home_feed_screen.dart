@@ -7,9 +7,9 @@ import '../models/post.dart';
 import '../services/id_set_store.dart';
 import '../services/post_service.dart';
 import '../widgets/auth_guard.dart';
-import '../widgets/content_filter_sheet.dart';
 import '../widgets/feed_skeleton.dart';
 import '../theme/app_theme.dart';
+import '../widgets/notification_bell_button.dart';
 import '../widgets/post_feed_list.dart';
 import '../widgets/seal_logo.dart';
 
@@ -118,12 +118,7 @@ class HomeFeedScreenState extends State<HomeFeedScreen> {
           child: Center(child: SealLogo(size: 30)),
         ),
         title: _buildSwitcher(),
-        actions: [
-          TextButton(
-            onPressed: () => showContentFilterSheet(context),
-            child: const Text('篩選'),
-          ),
-        ],
+        actions: const [NotificationBellButton()],
       ),
       body: _buildBody(),
     );

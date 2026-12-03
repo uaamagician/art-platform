@@ -8,6 +8,7 @@ import 'package:firebase_storage/firebase_storage.dart';
 import '../models/comment.dart';
 import '../models/post.dart';
 import '../utils/tag_utils.dart';
+import '../utils/trending_tag_utils.dart';
 import 'firestore_service.dart';
 
 class FollowingFeed {
@@ -108,25 +109,33 @@ class PostService {
     return fetchByIds(snap.docs.map((d) => d.id).toList());
   }
 
-  /// All tags with creator usage, ranked by usage and authenticated viewer searches.
+  /// Tags ranked by recent post usage and authenticated searches.
   Future<List<TrendingTag>> trendingTags() async {
+    final recentPosts = await _posts
+        .orderBy('createdAt', descending: true)
+        .limit(500)
+        .get();
     final tagDocuments = await appFirestore.collection('tags').get();
-    final candidates = <({String name, int score})>[];
+
+    final searchCounts = <String, int>{};
     for (final document in tagDocuments.docs) {
       final data = document.data();
       final name = data['name'];
-      final usageCount = (data['usageCount'] as num?)?.toInt() ?? 0;
-      if (name is! String || name.isEmpty || usageCount <= 0) continue;
-      final searchCount = (data['searchCount'] as num?)?.toInt() ?? 0;
-      candidates.add((name: name, score: usageCount + searchCount));
+      final searchCount = data['searchCount'];
+      if (name is! String || searchCount is! num) continue;
+      searchCounts[name] = searchCount.toInt();
     }
 
-    candidates.sort((a, b) {
-      final byScore = b.score.compareTo(a.score);
-      return byScore != 0 ? byScore : a.name.compareTo(b.name);
-    });
+    final rankedTags = rankTrendingTags(
+      postTags: recentPosts.docs.map((document) {
+        final tags = document.data()['tags'];
+        return tags is List ? tags.whereType<String>() : const <String>[];
+      }),
+      searchCounts: searchCounts,
+    );
+
     return Future.wait(
-      candidates.map((tag) async {
+      rankedTags.map((tag) async {
         final thumbnailUrl = await _trendingTagThumbnail(tag.name);
         return TrendingTag(name: tag.name, thumbnailUrl: thumbnailUrl);
       }),

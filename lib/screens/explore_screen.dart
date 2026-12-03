@@ -13,6 +13,7 @@ import '../widgets/commission_list.dart';
 import '../widgets/consult_list.dart';
 import '../widgets/creator_directory.dart';
 import '../widgets/faded_cover_background.dart';
+import '../widgets/notification_bell_button.dart';
 import '../widgets/segment_tabs.dart';
 import 'category_posts_screen.dart';
 import 'search_results_screen.dart';
@@ -203,6 +204,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 ),
               ),
             ),
+            const Positioned(top: 0, right: 0, child: NotificationBellButton()),
             if (showTrendingTags)
               Positioned(
                 top: 128,

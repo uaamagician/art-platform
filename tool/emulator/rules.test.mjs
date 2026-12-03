@@ -34,6 +34,11 @@ async function seed() {
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
     await setDoc(doc(db, 'users/alice'), { displayName: 'Alice', email: 'a@x.com', showNsfw: false });
+    await setDoc(doc(db, 'users/alice/notifications/n1'), {
+      type: 'new_follower', title: '有人追蹤了你', body: 'Bob開始追蹤你',
+      actorId: 'bob', targetType: 'profile', targetId: 'bob',
+      createdAt: serverTimestamp(), read: false,
+    });
     await setDoc(doc(db, 'profiles/alice'), { displayName: 'Alice', bio: 'hi', postCount: 1, createdAt: 1 });
     await setDoc(doc(db, 'profiles/bob'), { displayName: 'Bob', bio: '', postCount: 0, createdAt: 1 });
     await setDoc(doc(db, 'posts/p1'), {
@@ -196,6 +201,24 @@ await seed();
 await check('owner can read own users doc', () => assertSucceeds(getDoc(doc(alice(), 'users/alice'))));
 await check('guest cannot read users doc (has email)', () => assertFails(getDoc(doc(guest(), 'users/alice'))));
 await check('other user cannot read users doc', () => assertFails(getDoc(doc(bob(), 'users/alice'))));
+await check('owner can read own notifications', () => assertSucceeds(getDoc(doc(alice(), 'users/alice/notifications/n1'))));
+await check('other user cannot read notifications', () => assertFails(getDoc(doc(bob(), 'users/alice/notifications/n1'))));
+await check('clients cannot create notifications', () => assertFails(setDoc(
+  doc(alice(), 'users/alice/notifications/forged'),
+  { type: 'new_follower', read: false },
+)));
+await check('owner can mark a notification read', () => assertSucceeds(updateDoc(
+  doc(alice(), 'users/alice/notifications/n1'),
+  { read: true },
+)));
+await check('owner cannot mark a notification unread', () => assertFails(updateDoc(
+  doc(alice(), 'users/alice/notifications/n1'),
+  { read: false },
+)));
+await check('owner cannot edit notification content', () => assertFails(updateDoc(
+  doc(alice(), 'users/alice/notifications/n1'),
+  { title: 'Forged' },
+)));
 await check('other user cannot write users doc', () => assertFails(setDoc(doc(bob(), 'users/alice'), { showNsfw: true }, { merge: true })));
 await check('owner can toggle content filter', () => assertSucceeds(setDoc(doc(alice(), 'users/alice'), { showNsfw: true, showAi: true }, { merge: true })));
 await check('user can bookmark', () => assertSucceeds(setDoc(doc(bob(), 'users/bob/bookmarks/p1'), { postId: 'p1', createdAt: serverTimestamp() })));
@@ -243,6 +266,55 @@ await check('missing NSFW label rejected', () => {
 });
 await check('cannot create with a non-zero reportCount', () => assertFails(setDoc(doc(bob(), 'commissions/n6'), validCommission('bob', { reportCount: 3 }))));
 await check('cannot create as someone else', () => assertFails(setDoc(doc(bob(), 'commissions/n7'), validCommission('alice'))));
+const commissionComment = (uid, extra = {}) => ({
+  userId: uid,
+  userName: uid,
+  userPhotoUrl: '',
+  text: 'Question about this commission',
+  parentId: null,
+  deleted: false,
+  createdAt: serverTimestamp(),
+  ...extra,
+});
+await check('guest can read commission comments', () => assertSucceeds(getDoc(doc(guest(), 'commissions/c1/comments/root'))));
+await check('bob creates a root commission comment', () => assertSucceeds(setDoc(
+  doc(bob(), 'commissions/c1/comments/root'),
+  commissionComment('bob'),
+)));
+await check('guest cannot create a commission comment', () => assertFails(setDoc(
+  doc(guest(), 'commissions/c1/comments/guest'),
+  commissionComment('guest'),
+)));
+await check('cannot create a commission comment as someone else', () => assertFails(setDoc(
+  doc(bob(), 'commissions/c1/comments/forged'),
+  commissionComment('alice'),
+)));
+await check('carol replies to a root commission comment', () => assertSucceeds(setDoc(
+  doc(carol(), 'commissions/c1/comments/reply'),
+  commissionComment('carol', { parentId: 'root', text: 'Here is an answer.' }),
+)));
+await check('cannot reply to another reply', () => assertFails(setDoc(
+  doc(bob(), 'commissions/c1/comments/nested-reply'),
+  commissionComment('bob', { parentId: 'reply' }),
+)));
+await check('commenter can soft-delete their comment', () => assertSucceeds(updateDoc(
+  doc(bob(), 'commissions/c1/comments/root'),
+  { deleted: true },
+)));
+await check('cannot reply to a deleted comment', () => assertFails(setDoc(
+  doc(bob(), 'commissions/c1/comments/deleted-reply'),
+  commissionComment('bob', { parentId: 'root' }),
+)));
+await check('comment text cannot be edited', () => assertFails(updateDoc(
+  doc(bob(), 'commissions/c1/comments/reply'),
+  { text: 'edited' },
+)));
+await check('stranger cannot hard-delete a commission comment', () => assertFails(deleteDoc(
+  doc(bob(), 'commissions/c1/comments/reply'),
+)));
+await check('commission owner can hard-delete comments during cleanup', () => assertSucceeds(deleteDoc(
+  doc(alice(), 'commissions/c1/comments/reply'),
+)));
 await check('owner can close their commission', () => assertSucceeds(updateDoc(doc(alice(), 'commissions/c1'), { status: 'closed' })));
 await check('owner cannot reset reportCount', () => assertFails(updateDoc(doc(alice(), 'commissions/c2'), { reportCount: 0 })));
 await check('stranger cannot close someone else\'s commission', () => assertFails(updateDoc(doc(bob(), 'commissions/c1'), { status: 'closed' })));

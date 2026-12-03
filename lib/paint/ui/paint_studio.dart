@@ -33,6 +33,9 @@ class PaintStudio extends StatefulWidget {
   /// 有給才顯示「發布到群組（原畫質）」。
   final ValueChanged<Uint8List>? onPostToGroup;
 
+  /// 隱藏群組白板專用的「儲存」按鈕。
+  final bool showSaveButton;
+
   /// 不能畫畫時顯示的原因（例如「你被禁止畫畫」）。
   final String? readOnlyReason;
 
@@ -46,6 +49,7 @@ class PaintStudio extends StatefulWidget {
     this.onToggleFullscreen,
     this.fullscreen = false,
     this.onPostToGroup,
+    this.showSaveButton = true,
     this.readOnlyReason,
   });
 
@@ -632,7 +636,7 @@ class _PaintStudioState extends State<PaintStudio> {
                 ),
               ),
             ),
-            _saveButton(narrow),
+            if (widget.showSaveButton) _saveButton(narrow),
             PopupMenuButton<String>(
               tooltip: '更多',
               color: context.appColors.card,

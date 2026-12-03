@@ -22,13 +22,14 @@ class ProfileScreen extends StatelessWidget {
           appBar: AppBar(
             title: const Text('個人檔案'),
             actions: [
-              TextButton(
+              IconButton(
+                tooltip: '設定',
                 onPressed: () => Navigator.of(context).push(
                   MaterialPageRoute(
                     builder: (context) => const SettingsScreen(),
                   ),
                 ),
-                child: const Text('設定'),
+                icon: const Icon(Icons.settings_outlined),
               ),
             ],
           ),

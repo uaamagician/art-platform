@@ -318,7 +318,11 @@ class _ProfileBodyState extends State<ProfileBody> {
               ),
             ),
           ),
-          TextButton(onPressed: _editBio, child: const Text('編輯')),
+          IconButton(
+            tooltip: '編輯自我介紹',
+            onPressed: _editBio,
+            icon: const Icon(Icons.edit_outlined),
+          ),
         ],
       ),
     );

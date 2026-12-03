@@ -1,7 +1,8 @@
+import 'dart:typed_data';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../models/commission.dart';
@@ -11,6 +12,7 @@ import '../services/commission_service.dart';
 import '../services/storage_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/disclaimer.dart';
+import '../utils/integer_amount_input_formatter.dart';
 import '../utils/time_utils.dart';
 import '../widgets/segment_tabs.dart';
 import '../widgets/tag_editor.dart';
@@ -50,9 +52,7 @@ class _CommissionEditScreenState extends State<CommissionEditScreen> {
 
   final _title = TextEditingController();
   final _description = TextEditingController();
-  final _budgetMin = TextEditingController();
-  final _budgetMax = TextEditingController();
-  final _budgetNote = TextEditingController();
+  final _budgetAmount = TextEditingController();
   final _contact = TextEditingController();
   final _images = <_Picked>[];
   final _existingImageUrls = <String>[];
@@ -75,6 +75,13 @@ class _CommissionEditScreenState extends State<CommissionEditScreen> {
 
   bool get _isEditing => widget.commission != null;
 
+  bool get _hasExistingBudgetRange {
+    final commission = widget.commission;
+    return commission != null &&
+        (commission.budgetMin != null || commission.budgetMax != null) &&
+        commission.budgetMin != commission.budgetMax;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -83,9 +90,10 @@ class _CommissionEditScreenState extends State<CommissionEditScreen> {
     _typeIndex = commission.type == CommissionType.request ? 0 : 1;
     _title.text = commission.title;
     _description.text = commission.description;
-    _budgetMin.text = commission.budgetMin?.toString() ?? '';
-    _budgetMax.text = commission.budgetMax?.toString() ?? '';
-    _budgetNote.text = commission.budgetText;
+    if (commission.budgetMin != null &&
+        commission.budgetMin == commission.budgetMax) {
+      _budgetAmount.text = commission.budgetMin.toString();
+    }
     _budgetNegotiable = commission.budgetNegotiable;
     _contact.text = commission.contact;
     _category = commission.category.isEmpty ? null : commission.category;
@@ -100,9 +108,7 @@ class _CommissionEditScreenState extends State<CommissionEditScreen> {
   void dispose() {
     _title.dispose();
     _description.dispose();
-    _budgetMin.dispose();
-    _budgetMax.dispose();
-    _budgetNote.dispose();
+    _budgetAmount.dispose();
     _contact.dispose();
     super.dispose();
   }
@@ -172,17 +178,21 @@ class _CommissionEditScreenState extends State<CommissionEditScreen> {
     FocusScope.of(context).unfocus();
     final title = _title.text.trim();
     final contact = _contact.text.trim();
-    final budgetMin = int.tryParse(_budgetMin.text.trim());
-    final budgetMax = int.tryParse(_budgetMax.text.trim());
+    final current = widget.commission;
+    final budgetAmountText = _budgetAmount.text.trim();
+    final budgetAmount = int.tryParse(budgetAmountText);
     if (title.isEmpty) return _message('請輸入標題');
     if (contact.isEmpty) return _message('請填寫站外聯絡方式');
-    if ((_budgetMin.text.trim().isNotEmpty && budgetMin == null) ||
-        (_budgetMax.text.trim().isNotEmpty && budgetMax == null)) {
+    if (budgetAmountText.isNotEmpty && budgetAmount == null) {
       return _message('預算請輸入有效的整數金額');
     }
-    if (budgetMin != null && budgetMax != null && budgetMin > budgetMax) {
-      return _message('最高預算不可低於最低預算');
+    if (budgetAmountText.startsWith('0')) {
+      return _message('金額不得以 0 開頭');
     }
+    final preserveExistingRange =
+        budgetAmountText.isEmpty && _hasExistingBudgetRange;
+    final budgetMin = preserveExistingRange ? current!.budgetMin : budgetAmount;
+    final budgetMax = preserveExistingRange ? current!.budgetMax : budgetAmount;
     if (_isNsfw == null) {
       setState(() => _labelError = true);
       return _message('請回答是否為成人內容');
@@ -199,7 +209,6 @@ class _CommissionEditScreenState extends State<CommissionEditScreen> {
 
     final service = CommissionService();
     final storage = StorageService();
-    final current = widget.commission;
     final ref = current == null ? service.newRef() : service.ref(current.id);
     final uploaded = <String>[];
 
@@ -243,7 +252,7 @@ class _CommissionEditScreenState extends State<CommissionEditScreen> {
         description: _description.text.trim(),
         category: _category ?? '',
         tags: _tags,
-        budgetText: _budgetNote.text.trim(),
+        budgetText: budgetAmountText.isEmpty ? current?.budgetText ?? '' : '',
         budgetMin: budgetMin,
         budgetMax: budgetMax,
         budgetNegotiable: _budgetNegotiable,
@@ -334,50 +343,33 @@ class _CommissionEditScreenState extends State<CommissionEditScreen> {
             ),
             const SizedBox(height: 8),
             Text(
-              isRequest ? '預算範圍（選填）' : '價格範圍（選填）',
+              isRequest ? '預算金額（選填）' : '價格金額（選填）',
               style: const TextStyle(fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _budgetMin,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                    decoration: const InputDecoration(
-                      labelText: '最低金額',
-                      prefixText: 'NT\$ ',
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: TextField(
-                    controller: _budgetMax,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                    decoration: const InputDecoration(
-                      labelText: '最高金額',
-                      prefixText: 'NT\$ ',
-                    ),
-                  ),
-                ),
+            TextField(
+              controller: _budgetAmount,
+              keyboardType: TextInputType.number,
+              inputFormatters: const [
+                IntegerAmountInputFormatter(disallowLeadingZero: true),
               ],
+              decoration: const InputDecoration(
+                labelText: '金額',
+                prefixText: 'NT\$ ',
+              ),
             ),
+            if (_hasExistingBudgetRange) ...[
+              const SizedBox(height: 6),
+              Text(
+                '目前預算：${widget.commission!.budgetLabel}。留白會保留原預算；輸入新金額則改為固定金額。',
+                style: TextStyle(color: context.appColors.muted, fontSize: 12),
+              ),
+            ],
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: const Text('可議價'),
               value: _budgetNegotiable,
               onChanged: (value) => setState(() => _budgetNegotiable = value),
-            ),
-            TextField(
-              controller: _budgetNote,
-              maxLength: 100,
-              decoration: const InputDecoration(
-                labelText: '預算補充（選填）',
-                hintText: '例如：依複雜度調整',
-              ),
             ),
             const SizedBox(height: 8),
             Row(

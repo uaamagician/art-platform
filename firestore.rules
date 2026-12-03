@@ -31,6 +31,14 @@ service cloud.firestore {
       match /tagSearchCounts/{tagId} {
         allow read, write: if false;
       }
+
+      match /notifications/{notificationId} {
+        allow read: if isUser(userId);
+        allow create, delete: if false;
+        allow update: if isUser(userId)
+          && changedKeys().hasOnly(['read'])
+          && request.resource.data.read == true;
+      }
     }
 
     // profiles/{uid} is the public face of a user: name, photo, bio and activity counters.
@@ -283,6 +291,50 @@ service cloud.firestore {
             || (request.auth.uid == applicantId
               && resource.data.status == 'pending'
               && request.resource.data.status == 'withdrawn')
+          );
+
+        allow delete: if signedIn()
+          && get(parentPath()).data.userId == request.auth.uid;
+      }
+
+      match /comments/{commentId} {
+        function parentPath() {
+          return /databases/$(database)/documents/commissions/$(cid);
+        }
+
+        allow read: if true;
+
+        allow create: if signedIn()
+          && request.resource.data.keys().hasOnly([
+            'userId', 'userName', 'userPhotoUrl', 'text',
+            'parentId', 'deleted', 'createdAt'
+          ])
+          && request.resource.data.userId == request.auth.uid
+          && request.resource.data.userName is string
+          && request.resource.data.userName.size() <= 80
+          && request.resource.data.userPhotoUrl is string
+          && request.resource.data.userPhotoUrl.size() <= 500
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 500
+          && request.resource.data.deleted == false
+          && request.resource.data.createdAt == request.time
+          && (
+            request.resource.data.parentId == null
+            || (
+              request.resource.data.parentId is string
+              && get(/databases/$(database)/documents/commissions/$(cid)/comments/$(request.resource.data.parentId)).data.parentId == null
+              && get(/databases/$(database)/documents/commissions/$(cid)/comments/$(request.resource.data.parentId)).data.deleted == false
+            )
+          );
+
+        allow update: if signedIn()
+          && changedKeys().hasOnly(['deleted'])
+          && request.resource.data.deleted == true
+          && resource.data.deleted == false
+          && (
+            resource.data.userId == request.auth.uid
+            || get(parentPath()).data.userId == request.auth.uid
           );
 
         allow delete: if signedIn()

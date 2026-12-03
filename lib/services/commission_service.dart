@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 
+import '../models/commission_comment.dart';
 import '../models/commission_application.dart';
 import '../models/commission.dart';
 import 'firestore_service.dart';
@@ -60,6 +61,36 @@ class CommissionService {
       .doc(userId)
       .snapshots()
       .map((snap) => snap.exists ? CommissionApplication.fromDoc(snap) : null);
+
+  Stream<List<CommissionComment>> commentsStream(String commissionId) => _col
+      .doc(commissionId)
+      .collection('comments')
+      .orderBy('createdAt')
+      .snapshots()
+      .map((snap) => snap.docs.map(CommissionComment.fromDoc).toList());
+
+  Future<void> addComment({
+    required String commissionId,
+    required String userId,
+    required String userName,
+    required String userPhotoUrl,
+    required String text,
+    String? parentId,
+  }) => _col.doc(commissionId).collection('comments').add({
+    'userId': userId,
+    'userName': userName,
+    'userPhotoUrl': userPhotoUrl,
+    'text': text,
+    'parentId': parentId,
+    'deleted': false,
+    'createdAt': FieldValue.serverTimestamp(),
+  });
+
+  Future<void> deleteComment(String commissionId, String commentId) => _col
+      .doc(commissionId)
+      .collection('comments')
+      .doc(commentId)
+      .update({'deleted': true});
 
   Future<void> create(
     DocumentReference<Map<String, dynamic>> ref,
@@ -146,6 +177,16 @@ class CommissionService {
       final batch = appFirestore.batch();
       for (final application in page.docs) {
         batch.delete(application.reference);
+      }
+      await batch.commit();
+    }
+    final comments = _col.doc(commission.id).collection('comments');
+    while (true) {
+      final page = await comments.limit(400).get();
+      if (page.docs.isEmpty) break;
+      final batch = appFirestore.batch();
+      for (final comment in page.docs) {
+        batch.delete(comment.reference);
       }
       await batch.commit();
     }
