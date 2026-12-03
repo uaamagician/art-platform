@@ -40,6 +40,13 @@ class CommissionService {
     return snap.docs.map(Commission.fromDoc).toList();
   }
 
+  Stream<List<Commission>> streamByUser(String uid) => _col
+      .where('userId', isEqualTo: uid)
+      .orderBy('createdAt', descending: true)
+      .limit(100)
+      .snapshots()
+      .map((snapshot) => snapshot.docs.map(Commission.fromDoc).toList());
+
   Stream<Commission?> stream(String id) => _col
       .doc(id)
       .snapshots()

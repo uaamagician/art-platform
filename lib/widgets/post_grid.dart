@@ -10,8 +10,14 @@ import 'post_card.dart';
 class PostMasonry extends StatelessWidget {
   final List<Post> posts;
   final VoidCallback? onChanged;
+  final bool showIconStats;
 
-  const PostMasonry({super.key, required this.posts, this.onChanged});
+  const PostMasonry({
+    super.key,
+    required this.posts,
+    this.onChanged,
+    this.showIconStats = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -30,6 +36,7 @@ class PostMasonry extends StatelessWidget {
         final post = posts[index];
         return PostCard(
           post: post,
+          showIconStats: showIconStats,
           onTap: () async {
             await Navigator.of(context).push(
               MaterialPageRoute(

@@ -109,6 +109,15 @@ class PostService {
     return fetchByIds(snap.docs.map((d) => d.id).toList());
   }
 
+  Stream<List<Post>> bookmarkedPostsStream(String uid) => _user(uid)
+      .collection('bookmarks')
+      .orderBy('createdAt', descending: true)
+      .limit(100)
+      .snapshots()
+      .asyncMap(
+        (snapshot) => fetchByIds(snapshot.docs.map((doc) => doc.id).toList()),
+      );
+
   /// Tags ranked by recent post usage and authenticated searches.
   Future<List<TrendingTag>> trendingTags() async {
     final recentPosts = await _posts

@@ -9,7 +9,9 @@ import 'login_screen.dart';
 import 'settings_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
-  const ProfileScreen({super.key});
+  final GlobalKey<ProfileBodyState> profileBodyKey;
+
+  const ProfileScreen({super.key, required this.profileBodyKey});
 
   @override
   Widget build(BuildContext context) {
@@ -76,7 +78,7 @@ class ProfileScreen extends StatelessWidget {
                     const Card(child: ContentFilterSwitches()),
                   ],
                 )
-              : ProfileBody(key: ValueKey(user.uid), uid: user.uid),
+              : ProfileBody(key: profileBodyKey, uid: user.uid),
         );
       },
     );

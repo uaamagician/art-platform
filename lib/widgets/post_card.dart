@@ -8,12 +8,14 @@ class PostCard extends StatelessWidget {
   final Post post;
   final VoidCallback? onTap;
   final bool styleLayout;
+  final bool showIconStats;
 
   const PostCard({
     super.key,
     required this.post,
     this.onTap,
     this.styleLayout = false,
+    this.showIconStats = false,
   });
 
   @override
@@ -117,10 +119,33 @@ class PostCard extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 6),
-                      Text(
-                        '讚 ${post.likesCount}  留言 ${post.commentsCount}',
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
+                      if (showIconStats) ...[
+                        Icon(
+                          Icons.favorite_border,
+                          size: 14,
+                          color: context.appColors.muted,
+                        ),
+                        const SizedBox(width: 3),
+                        Text(
+                          '${post.likesCount}',
+                          style: const TextStyle(fontSize: 11),
+                        ),
+                        const SizedBox(width: 7),
+                        Icon(
+                          Icons.chat_bubble_outline,
+                          size: 14,
+                          color: context.appColors.muted,
+                        ),
+                        const SizedBox(width: 3),
+                        Text(
+                          '${post.commentsCount}',
+                          style: const TextStyle(fontSize: 11),
+                        ),
+                      ] else
+                        Text(
+                          '讚 ${post.likesCount}  留言 ${post.commentsCount}',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
                     ],
                   ),
                 ],

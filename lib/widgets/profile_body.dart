@@ -36,10 +36,10 @@ class ProfileBody extends StatefulWidget {
   });
 
   @override
-  State<ProfileBody> createState() => _ProfileBodyState();
+  State<ProfileBody> createState() => ProfileBodyState();
 }
 
-class _ProfileBodyState extends State<ProfileBody> {
+class ProfileBodyState extends State<ProfileBody> {
   final _profiles = ProfileService();
   final _posts = PostService();
   final _commissions = CommissionService();
@@ -51,28 +51,44 @@ class _ProfileBodyState extends State<ProfileBody> {
 
   int _tab = 0;
   List<Post>? _myPosts;
-  List<Post>? _bookmarks;
-  List<Commission>? _myCommissions;
 
   bool get _isMe => AuthService().currentUser?.uid == widget.uid;
 
   List<String> get _tabLabels => _isMe ? ['作品', '收藏', '委託'] : ['作品'];
 
+  late Stream<List<Post>> _bookmarksStream;
+  late Stream<List<Commission>> _myCommissionsStream;
+
   @override
   void initState() {
     super.initState();
+    _watchLiveLists();
     _refresh();
+  }
+
+  Future<void> refresh() {
+    if (!_headerLoaded) return Future<void>.value();
+    return _refresh();
   }
 
   @override
   void didUpdateWidget(ProfileBody oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.uid != widget.uid) {
-      _myPosts = _bookmarks = null;
-      _myCommissions = null;
+      _myPosts = null;
+      _watchLiveLists();
       _headerLoaded = false;
       _refresh();
     }
+  }
+
+  void _watchLiveLists() {
+    _bookmarksStream = _posts.bookmarkedPostsStream(widget.uid);
+    _myCommissionsStream = _commissions.streamByUser(widget.uid);
+  }
+
+  void _retryLiveLists() {
+    setState(_watchLiveLists);
   }
 
   Future<void> _refresh() async {
@@ -97,28 +113,14 @@ class _ProfileBodyState extends State<ProfileBody> {
   }
 
   Future<void> _loadTab(int tab, {bool force = false}) async {
+    if (tab != 0 || (!force && _myPosts != null)) return;
+
     try {
-      switch (tab) {
-        case 0:
-          if (!force && _myPosts != null) return;
-          final posts = await _posts.fetchByUser(widget.uid);
-          if (mounted) setState(() => _myPosts = posts);
-        case 1:
-          if (!force && _bookmarks != null) return;
-          final posts = await _posts.fetchBookmarked(widget.uid);
-          if (mounted) setState(() => _bookmarks = posts);
-        case 2:
-          if (!force && _myCommissions != null) return;
-          final list = await _commissions.fetchByUser(widget.uid);
-          if (mounted) setState(() => _myCommissions = list);
-      }
+      final posts = await _posts.fetchByUser(widget.uid);
+      if (mounted) setState(() => _myPosts = posts);
     } catch (_) {
       if (!mounted) return;
-      setState(() {
-        if (tab == 0) _myPosts ??= [];
-        if (tab == 1) _bookmarks ??= [];
-        if (tab == 2) _myCommissions ??= [];
-      });
+      setState(() => _myPosts ??= []);
     }
   }
 
@@ -451,29 +453,49 @@ class _ProfileBodyState extends State<ProfileBody> {
       case 0:
         return _postsSection(_myPosts, '還沒有作品');
       case 1:
-        return _postsSection(_bookmarks, '還沒有收藏的作品');
+        return StreamBuilder<List<Post>>(
+          stream: _bookmarksStream,
+          builder: (context, snapshot) {
+            if (snapshot.hasError) {
+              return _streamFailure('收藏', _retryLiveLists);
+            }
+            if (!snapshot.hasData) return _loading();
+            return _postsSection(snapshot.data!, '還沒有收藏的作品');
+          },
+        );
       default:
-        final list = _myCommissions;
-        if (list == null) return _loading();
-        if (list.isEmpty) return _empty('還沒有發布過委託');
-        return Column(
-          children: [
-            for (final c in list)
-              CommissionCard(
-                commission: c,
-                onTap: () async {
-                  await Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (context) =>
-                          CommissionDetailScreen(commissionId: c.id),
+        return StreamBuilder<List<Commission>>(
+          stream: _myCommissionsStream,
+          builder: (context, snapshot) {
+            if (snapshot.hasError) {
+              return _streamFailure('委託', _retryLiveLists);
+            }
+            if (!snapshot.hasData) return _loading();
+            final commissions = snapshot.data!;
+            if (commissions.isEmpty) return _empty('還沒有發布過委託');
+            return Column(
+              children: [
+                for (final commission in commissions)
+                  CommissionCard(
+                    commission: commission,
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (context) =>
+                            CommissionDetailScreen(commissionId: commission.id),
+                      ),
                     ),
-                  );
-                  _loadTab(2, force: true);
-                },
-              ),
-          ],
+                  ),
+              ],
+            );
+          },
         );
     }
+  }
+
+  Widget _streamFailure(String label, VoidCallback onRetry) {
+    return Center(
+      child: TextButton(onPressed: onRetry, child: Text('$label讀取失敗，點擊重試')),
+    );
   }
 
   Widget _postsSection(List<Post>? posts, String emptyText) {
@@ -488,7 +510,11 @@ class _ProfileBodyState extends State<ProfileBody> {
           final hidden = posts.length - visible.length;
           return _empty(hidden > 0 ? '$hidden 件作品因內容篩選被隱藏' : emptyText);
         }
-        return PostMasonry(posts: visible, onChanged: _refresh);
+        return PostMasonry(
+          posts: visible,
+          onChanged: _refresh,
+          showIconStats: true,
+        );
       },
     );
   }

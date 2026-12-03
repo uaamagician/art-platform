@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../widgets/app_bottom_nav.dart';
 import '../widgets/auth_guard.dart';
+import '../widgets/profile_body.dart';
 import 'explore_screen.dart';
 import 'group_screen.dart';
 import 'home_feed_screen.dart';
@@ -30,6 +31,7 @@ class _MainScreenState extends State<MainScreen> {
   final _pageController = PageController(initialPage: _recommendedPage);
   final _followingKey = GlobalKey<HomeFeedScreenState>();
   final _recommendedKey = GlobalKey<HomeFeedScreenState>();
+  final _profileBodyKey = GlobalKey<ProfileBodyState>();
 
   int _page = _recommendedPage;
   int _lastHomePage = _recommendedPage;
@@ -51,7 +53,7 @@ class _MainScreenState extends State<MainScreen> {
         onSwitchMode: _switchFeed,
       ),
     ),
-    const _KeepAlive(child: ProfileScreen()),
+    _KeepAlive(child: ProfileScreen(profileBodyKey: _profileBodyKey)),
   ];
 
   @override
@@ -128,12 +130,21 @@ class _MainScreenState extends State<MainScreen> {
     return Scaffold(
       body: PageView(
         controller: _pageController,
-        onPageChanged: (page) => setState(() {
-          _page = page;
-          if (page == _followingPage || page == _recommendedPage) {
-            _lastHomePage = page;
+        onPageChanged: (page) {
+          setState(() {
+            _page = page;
+            if (page == _followingPage || page == _recommendedPage) {
+              _lastHomePage = page;
+            }
+          });
+          if (page == _profilePage) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted && _page == _profilePage) {
+                _profileBodyKey.currentState?.refresh();
+              }
+            });
           }
-        }),
+        },
         children: _pages,
       ),
       bottomNavigationBar: AppBottomNav(selected: _navIndex, onTap: _onNavTap),
