@@ -1,11 +1,41 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+/// 群組裡的身分。訪客也在 memberIds 裡（看得到聊天室和白板），只是權限比較少。
+enum GroupRole {
+  owner('服主'),
+  admin('管理員'),
+  member('成員'),
+  guest('訪客');
+
+  final String label;
+  const GroupRole(this.label);
+}
+
+/// 誰可以在白板上畫畫。
+enum DrawPolicy {
+  all('所有人（包含訪客）'),
+  members('成員以上'),
+  admins('只有服主和管理員');
+
+  final String label;
+  const DrawPolicy(this.label);
+
+  static DrawPolicy parse(Object? v) =>
+      DrawPolicy.values.firstWhere((p) => p.name == v, orElse: () => DrawPolicy.members);
+}
+
 class Group {
   final String id;
   final String name;
   final String description;
   final String ownerId;
   final List<String> memberIds;
+  final List<String> adminIds;
+  final List<String> guestIds;
+
+  /// 被禁止畫畫的人（搞破壞的）。
+  final List<String> paintBannedIds;
+  final DrawPolicy drawPolicy;
   final bool locked;
   final String lastMessage;
   final Timestamp? lastMessageAt;
@@ -17,6 +47,10 @@ class Group {
     required this.description,
     required this.ownerId,
     required this.memberIds,
+    this.adminIds = const [],
+    this.guestIds = const [],
+    this.paintBannedIds = const [],
+    this.drawPolicy = DrawPolicy.members,
     required this.locked,
     required this.lastMessage,
     required this.lastMessageAt,
@@ -27,6 +61,44 @@ class Group {
 
   bool isMember(String? uid) => uid != null && memberIds.contains(uid);
 
+  GroupRole? roleOf(String? uid) {
+    if (uid == null || !memberIds.contains(uid)) return null;
+    if (uid == ownerId) return GroupRole.owner;
+    if (adminIds.contains(uid)) return GroupRole.admin;
+    if (guestIds.contains(uid)) return GroupRole.guest;
+    return GroupRole.member;
+  }
+
+  /// 服主或管理員。
+  bool canManage(String? uid) {
+    final r = roleOf(uid);
+    return r == GroupRole.owner || r == GroupRole.admin;
+  }
+
+  bool isPaintBanned(String? uid) => uid != null && paintBannedIds.contains(uid);
+
+  /// 這個人現在可以在白板上畫畫嗎（資料庫規則也是一樣的判斷）。
+  bool canPaint(String? uid) {
+    final r = roleOf(uid);
+    if (r == null || isPaintBanned(uid)) return false;
+    if (r == GroupRole.owner || r == GroupRole.admin) return true;
+    if (locked) return false;
+    return switch (drawPolicy) {
+      DrawPolicy.all => true,
+      DrawPolicy.members => r == GroupRole.member,
+      DrawPolicy.admins => false,
+    };
+  }
+
+  /// [actor] 可以管理 [target] 嗎（改身分、禁畫、移出）。服主管所有人；管理員只能管成員和訪客。
+  bool canModerate(String actor, String target) {
+    if (actor == target) return false;
+    final a = roleOf(actor), t = roleOf(target);
+    if (a == GroupRole.owner) return t != GroupRole.owner;
+    if (a == GroupRole.admin) return t == GroupRole.member || t == GroupRole.guest;
+    return false;
+  }
+
   factory Group.fromDoc(DocumentSnapshot doc) {
     final data = (doc.data() as Map<String, dynamic>?) ?? {};
     return Group(
@@ -35,6 +107,10 @@ class Group {
       description: data['description'] as String? ?? '',
       ownerId: data['ownerId'] as String? ?? '',
       memberIds: List<String>.from(data['memberIds'] ?? const []),
+      adminIds: List<String>.from(data['adminIds'] ?? const []),
+      guestIds: List<String>.from(data['guestIds'] ?? const []),
+      paintBannedIds: List<String>.from(data['paintBannedIds'] ?? const []),
+      drawPolicy: DrawPolicy.parse(data['drawPolicy']),
       locked: data['locked'] == true,
       lastMessage: data['lastMessage'] as String? ?? '',
       lastMessageAt: data['lastMessageAt'] as Timestamp?,
@@ -51,6 +127,12 @@ class GroupMessage {
   final String text;
   final Timestamp? createdAt;
 
+  /// 圖片訊息（kind 是 'image' 或 'board'）。'board' 是從白板發布的原畫質畫布。
+  final String kind;
+  final String imageUrl;
+  final int imageWidth;
+  final int imageHeight;
+
   const GroupMessage({
     required this.id,
     required this.userId,
@@ -58,7 +140,13 @@ class GroupMessage {
     required this.userPhotoUrl,
     required this.text,
     required this.createdAt,
+    this.kind = 'text',
+    this.imageUrl = '',
+    this.imageWidth = 0,
+    this.imageHeight = 0,
   });
+
+  bool get hasImage => imageUrl.isNotEmpty;
 
   factory GroupMessage.fromDoc(DocumentSnapshot doc) {
     final data = (doc.data() as Map<String, dynamic>?) ?? {};
@@ -69,6 +157,10 @@ class GroupMessage {
       userPhotoUrl: data['userPhotoUrl'] as String? ?? '',
       text: data['text'] as String? ?? '',
       createdAt: data['createdAt'] as Timestamp?,
+      kind: data['kind'] as String? ?? 'text',
+      imageUrl: data['imageUrl'] as String? ?? '',
+      imageWidth: (data['imageWidth'] as num?)?.toInt() ?? 0,
+      imageHeight: (data['imageHeight'] as num?)?.toInt() ?? 0,
     );
   }
 }

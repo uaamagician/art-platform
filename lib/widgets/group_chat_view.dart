@@ -1,8 +1,14 @@
+import 'dart:ui' as ui;
+
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../models/group.dart';
+import '../screens/image_viewer_screen.dart';
 import '../services/auth_service.dart';
 import '../services/group_service.dart';
+import '../services/storage_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/time_utils.dart';
 import 'user_avatar.dart';
@@ -47,6 +53,46 @@ class _GroupChatViewState extends State<GroupChatView> {
     }
   }
 
+  /// 傳圖片：原檔上傳，大家點開可以下載原圖。
+  Future<void> _sendImage() async {
+    final user = AuthService().currentUser;
+    if (user == null || _sending) return;
+    try {
+      final files = await FilePicker.pickFiles(type: FileType.image);
+      if (files.isEmpty) return;
+      final file = files.first;
+      final bytes = await file.readAsBytes();
+      if (bytes.length > 20 * 1024 * 1024) {
+        _snack('圖片太大（超過 20MB）');
+        return;
+      }
+      setState(() => _sending = true);
+      final codec = await ui.instantiateImageCodec(bytes);
+      final frame = await codec.getNextFrame();
+      final w = frame.image.width, h = frame.image.height;
+      frame.image.dispose();
+      codec.dispose();
+      final ext = file.name.contains('.') ? file.name.split('.').last : 'jpg';
+      await _service.sendImage(
+        widget.group.id,
+        user,
+        bytes: bytes,
+        contentType: StorageService.imageMimeType(ext),
+        width: w,
+        height: h,
+      );
+    } catch (_) {
+      _snack('圖片傳送失敗，請稍後再試');
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  void _snack(String text) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  }
+
   Future<void> _deleteMessage(GroupMessage message) async {
     final ok = await showDialog<bool>(
       context: context,
@@ -82,7 +128,7 @@ class _GroupChatViewState extends State<GroupChatView> {
   @override
   Widget build(BuildContext context) {
     final me = AuthService().currentUser?.uid;
-    final isOwner = widget.group.ownerId == me;
+    final isOwner = widget.group.canManage(me);
 
     return Column(
       children: [
@@ -132,6 +178,11 @@ class _GroupChatViewState extends State<GroupChatView> {
             ),
             child: Row(
               children: [
+                IconButton(
+                  tooltip: '傳圖片',
+                  onPressed: _sending ? null : _sendImage,
+                  icon: const Icon(Icons.image_outlined),
+                ),
                 Expanded(
                   child: TextField(
                     controller: _controller,
@@ -191,7 +242,9 @@ class _Bubble extends StatelessWidget {
           bottomRight: Radius.circular(mine ? 4 : 18),
         ),
       ),
-      child: Text(message.text, style: const TextStyle(height: 1.45)),
+      child: message.hasImage
+          ? _ImageContent(message: message)
+          : Text(message.text, style: const TextStyle(height: 1.45)),
     );
     final time = Text(
       timeAgo(message.createdAt),
@@ -233,6 +286,69 @@ class _Bubble extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// 圖片訊息：縮圖，點開看大圖、下載原圖。白板發布的畫布會標示「畫布」。
+class _ImageContent extends StatelessWidget {
+  final GroupMessage message;
+
+  const _ImageContent({required this.message});
+
+  @override
+  Widget build(BuildContext context) {
+    final ratio = message.imageWidth > 0 && message.imageHeight > 0
+        ? message.imageWidth / message.imageHeight
+        : 1.0;
+    void open() => Navigator.of(context).push(MaterialPageRoute(
+          builder: (_) => ImageViewerScreen(imageUrls: [message.imageUrl], allowDownload: true),
+        ));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (message.kind == 'board')
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.brush_outlined, size: 16, color: context.appColors.primary),
+                const SizedBox(width: 4),
+                Flexible(
+                  child: Text(
+                    '畫布「${message.text}」',
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        GestureDetector(
+          onTap: open,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 260, maxHeight: 320),
+              child: AspectRatio(
+                aspectRatio: ratio,
+                child: CachedNetworkImage(
+                  imageUrl: message.imageUrl,
+                  fit: BoxFit.cover,
+                  placeholder: (context, _) => Container(color: context.appColors.fill),
+                ),
+              ),
+            ),
+          ),
+        ),
+        if (message.kind == 'board')
+          TextButton.icon(
+            onPressed: open,
+            icon: const Icon(Icons.download_outlined, size: 18),
+            label: Text('原畫質 ${message.imageWidth} × ${message.imageHeight}'),
+          ),
+      ],
     );
   }
 }

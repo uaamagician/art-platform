@@ -1,5 +1,8 @@
+import 'dart:typed_data';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_storage/firebase_storage.dart';
 
 import '../models/group.dart';
 import 'firestore_service.dart';
@@ -48,13 +51,65 @@ class GroupService {
   Future<void> leave(String groupId, String uid) =>
       _col.doc(groupId).update({'memberIds': FieldValue.arrayRemove([uid])});
 
-  Future<void> kick(String groupId, String uid) => leave(groupId, uid);
+  /// 移出成員（服主或管理員）。身分、禁畫的紀錄也一起清掉。
+  Future<void> kick(String groupId, String uid) => _col.doc(groupId).update({
+        'memberIds': FieldValue.arrayRemove([uid]),
+        'adminIds': FieldValue.arrayRemove([uid]),
+        'guestIds': FieldValue.arrayRemove([uid]),
+        'paintBannedIds': FieldValue.arrayRemove([uid]),
+      });
+
+  /// 改身分。管理員只有服主能設定；成員、訪客服主和管理員都能改。
+  Future<void> setRole(String groupId, String uid, GroupRole role) {
+    final update = <String, Object>{
+      'guestIds': role == GroupRole.guest
+          ? FieldValue.arrayUnion([uid])
+          : FieldValue.arrayRemove([uid]),
+    };
+    if (role == GroupRole.admin) {
+      update['adminIds'] = FieldValue.arrayUnion([uid]);
+      update['paintBannedIds'] = FieldValue.arrayRemove([uid]);
+    }
+    return _col.doc(groupId).update(update);
+  }
+
+  /// 取消管理員（只有服主）。
+  Future<void> removeAdmin(String groupId, String uid, {GroupRole to = GroupRole.member}) =>
+      _col.doc(groupId).update({
+        'adminIds': FieldValue.arrayRemove([uid]),
+        if (to == GroupRole.guest) 'guestIds': FieldValue.arrayUnion([uid]),
+      });
+
+  /// 禁止／恢復畫畫。
+  Future<void> setPaintBanned(String groupId, String uid, bool banned) =>
+      _col.doc(groupId).update({
+        'paintBannedIds':
+            banned ? FieldValue.arrayUnion([uid]) : FieldValue.arrayRemove([uid]),
+      });
+
+  Future<void> setDrawPolicy(String groupId, DrawPolicy policy) =>
+      _col.doc(groupId).update({'drawPolicy': policy.name});
 
   Future<void> setLocked(String groupId, bool locked) =>
       _col.doc(groupId).update({'locked': locked});
 
   Future<void> deleteGroup(String groupId) async {
-    for (final name in ['messages', 'strokes']) {
+    // 每張畫布底下的筆畫、圖層先刪掉。
+    final boards = await _col.doc(groupId).collection('boards').get();
+    for (final board in boards.docs) {
+      for (final name in ['strokes', 'layers']) {
+        while (true) {
+          final snap = await board.reference.collection(name).limit(400).get();
+          if (snap.docs.isEmpty) break;
+          final batch = appFirestore.batch();
+          for (final doc in snap.docs) {
+            batch.delete(doc.reference);
+          }
+          await batch.commit();
+        }
+      }
+    }
+    for (final name in ['messages', 'strokes', 'layers', 'boards', 'presence', 'brushes']) {
       while (true) {
         final snap = await _col.doc(groupId).collection(name).limit(400).get();
         if (snap.docs.isEmpty) break;
@@ -90,6 +145,42 @@ class GroupService {
       'lastMessageAt': FieldValue.serverTimestamp(),
     });
     return batch.commit();
+  }
+
+  /// 傳圖片到群組。[kind] 是 'image'（一般圖片）或 'board'（白板發布的原畫質畫布）。
+  /// 圖片原檔存在 Storage：groups/{groupId}/{uid}/chat/…，大家可以下載原圖。
+  Future<void> sendImage(
+    String groupId,
+    User user, {
+    required Uint8List bytes,
+    required String contentType,
+    required int width,
+    required int height,
+    String kind = 'image',
+    String caption = '',
+  }) async {
+    final ext = contentType.split('/').last.replaceAll('jpeg', 'jpg');
+    final msgRef = _col.doc(groupId).collection('messages').doc();
+    final file = FirebaseStorage.instance.ref('groups/$groupId/${user.uid}/chat/${msgRef.id}.$ext');
+    await file.putData(bytes, SettableMetadata(contentType: contentType));
+    final url = await file.getDownloadURL();
+    final batch = appFirestore.batch();
+    batch.set(msgRef, {
+      'userId': user.uid,
+      'userName': user.displayName ?? '',
+      'userPhotoUrl': user.photoURL ?? '',
+      'text': caption,
+      'kind': kind,
+      'imageUrl': url,
+      'imageWidth': width,
+      'imageHeight': height,
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+    batch.update(_col.doc(groupId), {
+      'lastMessage': kind == 'board' ? '[畫布] $caption' : '[圖片]',
+      'lastMessageAt': FieldValue.serverTimestamp(),
+    });
+    await batch.commit();
   }
 
   Future<void> deleteMessage(String groupId, String messageId) =>

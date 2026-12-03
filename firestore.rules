@@ -371,41 +371,184 @@ service cloud.firestore {
         && request.resource.data.description is string
         && request.resource.data.description.size() <= 200;
 
-      // The owner can change anything (kick, lock the board); members can only join, leave
-      // or update the last-message preview.
+      // 身分：服主（ownerId）、管理員（adminIds）、成員、訪客（guestIds，也在 memberIds 裡）。
+      // 服主可以改任何東西；管理員可以改訪客、禁畫、誰能畫畫、鎖定、移出成員，
+      // 但不能動服主和其他管理員。一般成員只能加入、退出、更新最後一則訊息。
       allow update: if signedIn() && (
         (resource.data.ownerId == request.auth.uid
           && request.resource.data.ownerId == resource.data.ownerId)
+        || adminModerating()
         || joiningSelf()
         || leavingSelf()
         || (request.auth.uid in resource.data.memberIds
           && changedKeys().hasOnly(['lastMessage', 'lastMessageAt']))
       );
 
+      function adminModerating() {
+        let protectedIds = resource.data.get('adminIds', []).concat([resource.data.ownerId]);
+        return request.auth.uid in resource.data.memberIds
+          && request.auth.uid in resource.data.get('adminIds', [])
+          && changedKeys().hasOnly(['guestIds', 'paintBannedIds', 'drawPolicy', 'locked', 'memberIds',
+                                    'lastMessage', 'lastMessageAt'])
+          // 只能移出，不能拉人進來；服主和管理員不能被移出。
+          && resource.data.memberIds.hasAll(request.resource.data.memberIds)
+          && request.resource.data.memberIds.hasAll(protectedIds)
+          // 不能把服主、管理員設成訪客或禁畫。
+          && !request.resource.data.get('guestIds', []).hasAny(protectedIds)
+          && !request.resource.data.get('paintBannedIds', []).hasAny(protectedIds)
+          && request.resource.data.get('drawPolicy', 'members') in ['all', 'members', 'admins'];
+      }
+
       allow delete: if signedIn() && resource.data.ownerId == request.auth.uid;
 
+      function groupData() {
+        return get(/databases/$(database)/documents/groups/$(groupId)).data;
+      }
+
+      // 服主或管理員。
+      function isManager() {
+        let g = groupData();
+        return signedIn()
+          && request.auth.uid in g.memberIds
+          && (g.ownerId == request.auth.uid || request.auth.uid in g.get('adminIds', []));
+      }
+
+      // 文字或圖片訊息（圖片原檔在 Storage，這裡只存網址）。
       match /messages/{messageId} {
         allow read: if isMember(groupId);
         allow create: if isMember(groupId)
           && request.resource.data.userId == request.auth.uid
           && request.resource.data.text is string
-          && request.resource.data.text.size() > 0
-          && request.resource.data.text.size() <= 1000;
+          && request.resource.data.text.size() <= 1000
+          && (request.resource.data.text.size() > 0
+            || (request.resource.data.get('imageUrl', '') is string
+              && request.resource.data.get('imageUrl', '').size() > 0))
+          && request.resource.data.get('kind', 'text') in ['text', 'image', 'board'];
         allow delete: if signedIn()
-          && (resource.data.userId == request.auth.uid || isGroupOwner(groupId));
+          && (resource.data.userId == request.auth.uid || isManager());
       }
 
+      // ---- 茶繪（共享畫布，程式在 lib/paint/） ----
+      // 可以畫：是成員、沒被禁畫，而且（服主／管理員，或白板沒鎖定且「誰可以畫」允許這個身分）。
+      function canPaint() {
+        let g = groupData();
+        let uid = request.auth.uid;
+        let policy = g.get('drawPolicy', 'members');
+        return signedIn()
+          && uid in g.memberIds
+          && !(uid in g.get('paintBannedIds', []))
+          && (g.ownerId == uid
+            || uid in g.get('adminIds', [])
+            || (g.get('locked', false) != true
+              && (policy == 'all'
+                || (policy == 'members' && !(uid in g.get('guestIds', []))))));
+      }
+
+      // 誰正在哪張畫布畫畫（顯示頭像用），只能寫自己的。
+      match /presence/{uid} {
+        allow read: if isMember(groupId);
+        allow create, update: if isMember(groupId)
+          && uid == request.auth.uid
+          && request.resource.data.boardId is string;
+        allow delete: if isUser(uid) || isManager();
+      }
+
+      // 群組裡的畫布，一個群組可以有很多張。
+      match /boards/{boardId} {
+        allow read: if isMember(groupId);
+        allow create: if canPaint()
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.name.size() <= 30
+          && request.resource.data.width is int
+          && request.resource.data.height is int
+          && request.resource.data.width <= 4096
+          && request.resource.data.height <= 4096;
+        allow update: if (resource.data.createdBy == request.auth.uid || isManager())
+          && changedKeys().hasOnly(['name', 'order'])
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.name.size() <= 30;
+        allow delete: if signedIn() && (resource.data.createdBy == request.auth.uid || isManager());
+
+        // 畫布操作：筆畫（點列是 Blob，每點 6 bytes，最多 3000 點）、填色、移動變形、液化、
+        // 匯入圖片、濾鏡、清空圖層。畫的時候不寫資料庫，按「儲存」才一次寫進來。
+        // 建立後不能改；復原 = 刪掉自己的操作，服主和管理員可以刪任何人的（清掉搞破壞的）。
+        match /strokes/{strokeId} {
+          allow read: if isMember(groupId);
+          allow create: if canPaint()
+            && request.resource.data.userId == request.auth.uid
+            && request.resource.data.layerId is string
+            && request.resource.data.clientTs is int
+            && (!('clip' in request.resource.data)
+              || (request.resource.data.clip is bytes && request.resource.data.clip.size() <= 6000))
+            && (
+              (request.resource.data.type == 'stroke'
+                && request.resource.data.points is bytes
+                && request.resource.data.points.size() >= 6
+                && request.resource.data.points.size() <= 18000
+                && request.resource.data.brush is map)
+              // 填色：整個圖層、套索多邊形、或油漆桶算出來的範圍（壓縮過的 Blob）。
+              || (request.resource.data.type == 'fill'
+                && request.resource.data.region in ['all', 'polygon', 'mask']
+                && request.resource.data.color is int
+                && (request.resource.data.region == 'all'
+                  || (request.resource.data.shape is bytes
+                    && request.resource.data.shape.size() <= 720000)))
+              || (request.resource.data.type == 'transform' && request.resource.data.transform is map)
+              || (request.resource.data.type == 'liquify'
+                && request.resource.data.points is bytes
+                && request.resource.data.points.size() >= 6
+                && request.resource.data.points.size() <= 18000
+                && request.resource.data.radius is number
+                && request.resource.data.strength is number)
+              || (request.resource.data.type == 'image'
+                && request.resource.data.url is string
+                && request.resource.data.url.size() <= 2000
+                && request.resource.data.w is number
+                && request.resource.data.h is number)
+              || (request.resource.data.type == 'filter' && request.resource.data.filter is map)
+              || request.resource.data.type == 'clear'
+            );
+          allow delete: if signedIn()
+            && (resource.data.userId == request.auth.uid || isManager());
+        }
+
+        // 圖層：可以畫畫的人都可以新增、調整（名稱、順序、透明度、混合模式、顯示、剪裁）。
+        match /layers/{layerId} {
+          allow read: if isMember(groupId);
+          allow create, update: if canPaint()
+            && request.resource.data.name is string
+            && request.resource.data.name.size() <= 20
+            && request.resource.data.order is number
+            && request.resource.data.opacity is number
+            && (!('clip' in request.resource.data) || request.resource.data.clip is bool);
+          allow delete: if signedIn()
+            && ((canPaint() && resource.data.createdBy == request.auth.uid) || isManager());
+        }
+      }
+
+      // 舊版白板的資料（只留讀取和刪除，解散群組時清掉）。
       match /strokes/{strokeId} {
         allow read: if isMember(groupId);
-        allow create: if isMember(groupId)
+        allow delete: if isManager();
+      }
+      match /layers/{layerId} {
+        allow read: if isMember(groupId);
+        allow delete: if isManager();
+      }
+
+      // 群組共用的匯入筆刷（筆尖、紋理圖存成 Blob），所有畫布都能用。
+      match /brushes/{brushId} {
+        allow read: if isMember(groupId);
+        allow create: if canPaint()
           && request.resource.data.userId == request.auth.uid
-          && request.resource.data.points is list
-          && request.resource.data.points.size() >= 2
-          && request.resource.data.points.size() <= 2000
-          && (isGroupOwner(groupId)
-            || get(/databases/$(database)/documents/groups/$(groupId)).data.get('locked', false) != true);
+          && request.resource.data.name is string
+          && request.resource.data.name.size() <= 60
+          && request.resource.data.tip is bytes;
         allow delete: if signedIn()
-          && (resource.data.userId == request.auth.uid || isGroupOwner(groupId));
+          && (resource.data.userId == request.auth.uid || isManager());
       }
     }
   }

@@ -6,7 +6,7 @@ import {
 } from '@firebase/rules-unit-testing';
 import {
   doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, runTransaction,
-  increment, serverTimestamp, arrayUnion, arrayRemove, collection, addDoc,
+  increment, serverTimestamp, arrayUnion, arrayRemove, collection, addDoc, Bytes,
 } from 'firebase/firestore';
 import { ref, uploadBytes, getBytes, deleteObject } from 'firebase/storage';
 
@@ -336,24 +336,78 @@ await check('empty message rejected', () => assertFails(sendMessage(bob(), 'g1',
 await check('1001-char message rejected', () => assertFails(sendMessage(bob(), 'g1', 'bob', 'x'.repeat(1001))));
 await check('member can read messages', () => assertSucceeds(getDoc(doc(bob(), 'groups/g1/messages/anything'))));
 await check('non-member cannot rewrite the preview', () => assertFails(updateDoc(doc(as('erin'), 'groups/g1'), { lastMessage: 'spam' })));
-const stroke = (uid, extra = {}) => ({ userId: uid, color: 4280000000, width: 4, points: [0.1, 0.1, 0.2, 0.2], createdAt: serverTimestamp(), ...extra });
-await check('member draws a stroke', () => assertSucceeds(addDoc(collection(bob(), 'groups/g1/strokes'), stroke('bob'))));
-await check('non-member cannot draw', () => assertFails(addDoc(collection(as('erin'), 'groups/g1/strokes'), stroke('erin'))));
-await check('cannot draw as someone else', () => assertFails(addDoc(collection(bob(), 'groups/g1/strokes'), stroke('alice'))));
-await check('stroke with one point is rejected', () => assertFails(addDoc(collection(bob(), 'groups/g1/strokes'), stroke('bob', { points: [0.1] }))));
-await check('oversized stroke is rejected', () => assertFails(addDoc(collection(bob(), 'groups/g1/strokes'), stroke('bob', { points: new Array(2002).fill(0.5) }))));
+const pts = (n) => Bytes.fromUint8Array(new Uint8Array(n * 6));
+const stroke = (uid, extra = {}) => ({
+  type: 'stroke', userId: uid, layerId: 'base', clientTs: 1, brush: { tip: 'builtin:round' },
+  color: 4280000000, size: 8, opacity: 1, eraser: false, alphaLock: false, seed: 1,
+  points: pts(2), createdAt: serverTimestamp(), ...extra,
+});
+await check('member draws a stroke', () => assertSucceeds(addDoc(collection(bob(), 'groups/g1/boards/b1/strokes'), stroke('bob'))));
+await check('non-member cannot draw', () => assertFails(addDoc(collection(as('erin'), 'groups/g1/boards/b1/strokes'), stroke('erin'))));
+await check('cannot draw as someone else', () => assertFails(addDoc(collection(bob(), 'groups/g1/boards/b1/strokes'), stroke('alice'))));
+await check('stroke with no points is rejected', () => assertFails(addDoc(collection(bob(), 'groups/g1/boards/b1/strokes'), stroke('bob', { points: pts(0) }))));
+await check('points as a number list is rejected', () => assertFails(addDoc(collection(bob(), 'groups/g1/boards/b1/strokes'), stroke('bob', { points: [0.1, 0.2] }))));
+await check('oversized stroke is rejected', () => assertFails(addDoc(collection(bob(), 'groups/g1/boards/b1/strokes'), stroke('bob', { points: pts(3001) }))));
+await check('unknown op type is rejected', () => assertFails(addDoc(collection(bob(), 'groups/g1/boards/b1/strokes'), stroke('bob', { type: 'hack' }))));
+await check('member applies a filter', () => assertSucceeds(addDoc(collection(bob(), 'groups/g1/boards/b1/strokes'), { type: 'filter', userId: 'bob', layerId: 'base', clientTs: 2, filter: { kind: 'blur', radius: 4 } })));
+await check('member fills with the lasso', () => assertSucceeds(addDoc(collection(bob(), 'groups/g1/boards/b1/strokes'), { type: 'fill', userId: 'bob', layerId: 'base', clientTs: 4, region: 'polygon', shape: pts(3), color: 4278190080 })));
+await check('member fills the whole layer inside a selection', () => assertSucceeds(addDoc(collection(bob(), 'groups/g1/boards/b1/strokes'), { type: 'fill', userId: 'bob', layerId: 'base', clientTs: 5, region: 'all', color: 4278190080, clip: pts(3) })));
+await check('fill with an unknown region is rejected', () => assertFails(addDoc(collection(bob(), 'groups/g1/boards/b1/strokes'), { type: 'fill', userId: 'bob', layerId: 'base', clientTs: 6, region: 'hack', color: 1 })));
+await check('polygon fill without a shape is rejected', () => assertFails(addDoc(collection(bob(), 'groups/g1/boards/b1/strokes'), { type: 'fill', userId: 'bob', layerId: 'base', clientTs: 7, region: 'polygon', color: 1 })));
+await check('member clears a layer', () => assertSucceeds(addDoc(collection(bob(), 'groups/g1/boards/b1/strokes'), { type: 'clear', userId: 'bob', layerId: 'base', clientTs: 3 })));
+const layer = (uid, extra = {}) => ({ name: '圖層 2', order: 1, opacity: 1, blend: 'normal', visible: true, createdBy: uid, ...extra });
+await check('member adds a layer', () => assertSucceeds(setDoc(doc(bob(), 'groups/g1/boards/b1/layers/l2'), layer('bob'))));
+await check('non-member cannot add a layer', () => assertFails(setDoc(doc(as('erin'), 'groups/g1/boards/b1/layers/l3'), layer('erin'))));
+await check('layer name over 20 chars is rejected', () => assertFails(setDoc(doc(bob(), 'groups/g1/boards/b1/layers/l4'), layer('bob', { name: 'x'.repeat(21) }))));
+await check('member shares an imported brush', () => assertSucceeds(setDoc(doc(bob(), 'groups/g1/brushes/b1'), { name: 'Ink', userId: 'bob', params: {}, defaultSize: 10, tip: Bytes.fromUint8Array(new Uint8Array(10)) })));
+await check('brush without a tip image is rejected', () => assertFails(setDoc(doc(bob(), 'groups/g1/brushes/b2'), { name: 'Ink', userId: 'bob', params: {} })));
 await check('owner locks the board', () => assertSucceeds(updateDoc(doc(alice(), 'groups/g1'), { locked: true })));
-await check('member cannot draw while locked', () => assertFails(addDoc(collection(bob(), 'groups/g1/strokes'), stroke('bob'))));
-await check('owner can still draw while locked', () => assertSucceeds(addDoc(collection(alice(), 'groups/g1/strokes'), stroke('alice'))));
+await check('member cannot draw while locked', () => assertFails(addDoc(collection(bob(), 'groups/g1/boards/b1/strokes'), stroke('bob'))));
+await check('owner can still draw while locked', () => assertSucceeds(addDoc(collection(alice(), 'groups/g1/boards/b1/strokes'), stroke('alice'))));
+await check('member cannot add layers while locked', () => assertFails(setDoc(doc(bob(), 'groups/g1/boards/b1/layers/l5'), layer('bob'))));
 await check('member can undo their own stroke (delete)', async () => {
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
-    await setDoc(doc(ctx.firestore(), 'groups/g1/strokes/mine'), stroke('bob'));
-    await setDoc(doc(ctx.firestore(), 'groups/g1/strokes/theirs'), stroke('alice'));
+    await setDoc(doc(ctx.firestore(), 'groups/g1/boards/b1/strokes/mine'), stroke('bob'));
+    await setDoc(doc(ctx.firestore(), 'groups/g1/boards/b1/strokes/theirs'), stroke('alice'));
   });
-  await assertSucceeds(deleteDoc(doc(bob(), 'groups/g1/strokes/mine')));
+  await assertSucceeds(deleteDoc(doc(bob(), 'groups/g1/boards/b1/strokes/mine')));
 });
-await check('member cannot delete someone else\'s stroke', () => assertFails(deleteDoc(doc(bob(), 'groups/g1/strokes/theirs'))));
-await check('owner can clear anyone\'s stroke', () => assertSucceeds(deleteDoc(doc(alice(), 'groups/g1/strokes/theirs'))));
+await check('member cannot delete someone else\'s stroke', () => assertFails(deleteDoc(doc(bob(), 'groups/g1/boards/b1/strokes/theirs'))));
+await check('owner can clear anyone\'s stroke', () => assertSucceeds(deleteDoc(doc(alice(), 'groups/g1/boards/b1/strokes/theirs'))));
+// ---- 身分、禁畫、畫布、誰正在畫 ----
+await check('owner unlocks the board', () => assertSucceeds(updateDoc(doc(alice(), 'groups/g1'), { locked: false })));
+await check('owner makes bob an admin', () => assertSucceeds(updateDoc(doc(alice(), 'groups/g1'), { adminIds: arrayUnion('bob') })));
+await check('carol rejoins', () => assertSucceeds(updateDoc(doc(carol(), 'groups/g1'), { memberIds: arrayUnion('carol') })));
+await check('admin turns carol into a guest', () => assertSucceeds(updateDoc(doc(bob(), 'groups/g1'), { guestIds: arrayUnion('carol') })));
+await check('guest cannot draw by default', () => assertFails(addDoc(collection(carol(), 'groups/g1/boards/b1/strokes'), stroke('carol'))));
+await check('admin lets everyone draw', () => assertSucceeds(updateDoc(doc(bob(), 'groups/g1'), { drawPolicy: 'all' })));
+await check('guest can draw when everyone may', () => assertSucceeds(addDoc(collection(carol(), 'groups/g1/boards/b1/strokes'), stroke('carol'))));
+await check('admin bans carol from drawing', () => assertSucceeds(updateDoc(doc(bob(), 'groups/g1'), { paintBannedIds: arrayUnion('carol') })));
+await check('banned member cannot draw', () => assertFails(addDoc(collection(carol(), 'groups/g1/boards/b1/strokes'), stroke('carol'))));
+await check('banned member can still chat', () => assertSucceeds(sendMessage(carol(), 'g1', 'carol', 'sorry')));
+await check('admin cannot ban the owner', () => assertFails(updateDoc(doc(bob(), 'groups/g1'), { paintBannedIds: arrayUnion('alice') })));
+await check('admin cannot make admins', () => assertFails(updateDoc(doc(bob(), 'groups/g1'), { adminIds: arrayUnion('carol') })));
+await check('admin cannot kick the owner', () => assertFails(updateDoc(doc(bob(), 'groups/g1'), { memberIds: arrayRemove('alice') })));
+await check('admin cannot add people', () => assertFails(updateDoc(doc(bob(), 'groups/g1'), { memberIds: arrayUnion('zed') })));
+await check('admin rejects a bad draw policy', () => assertFails(updateDoc(doc(bob(), 'groups/g1'), { drawPolicy: 'hack' })));
+await check('member cannot ban others', () => assertFails(updateDoc(doc(carol(), 'groups/g1'), { paintBannedIds: arrayRemove('carol') })));
+await check('admin creates a board', () => assertSucceeds(setDoc(doc(bob(), 'groups/g1/boards/b2'), { name: '第二張', width: 3072, height: 1728, createdBy: 'bob', order: 1 })));
+await check('banned member cannot create a board', () => assertFails(setDoc(doc(carol(), 'groups/g1/boards/b3'), { name: 'x', width: 100, height: 100, createdBy: 'carol', order: 2 })));
+await check('board over 4096 px is rejected', () => assertFails(setDoc(doc(bob(), 'groups/g1/boards/b4'), { name: 'x', width: 8192, height: 100, createdBy: 'bob', order: 3 })));
+await check('admin deletes a vandal stroke', async () => {
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'groups/g1/boards/b1/strokes/vandal'), stroke('carol'));
+  });
+  await assertSucceeds(deleteDoc(doc(bob(), 'groups/g1/boards/b1/strokes/vandal')));
+});
+await check('member writes own presence', () => assertSucceeds(setDoc(doc(bob(), 'groups/g1/presence/bob'), { boardId: 'b1', name: 'Bob', photoUrl: '', at: serverTimestamp() })));
+await check('cannot write presence for someone else', () => assertFails(setDoc(doc(bob(), 'groups/g1/presence/alice'), { boardId: 'b1' })));
+await check('member sends an image message', () => assertSucceeds(setDoc(doc(bob(), 'groups/g1/messages/img1'), { userId: 'bob', userName: 'Bob', userPhotoUrl: '', text: '', kind: 'image', imageUrl: 'https://x/y.png', imageWidth: 10, imageHeight: 10, createdAt: serverTimestamp() })));
+await check('empty message without image is rejected', () => assertFails(setDoc(doc(bob(), 'groups/g1/messages/img2'), { userId: 'bob', text: '', kind: 'image', createdAt: serverTimestamp() })));
+await check('member adds a transform op', () => assertSucceeds(addDoc(collection(alice(), 'groups/g1/boards/b1/strokes'), { type: 'transform', userId: 'alice', layerId: 'base', clientTs: 9, transform: { dx: 5, dy: 5, scale: 1, rot: 0, cx: 0, cy: 0 } })));
+await check('member adds a liquify op', () => assertSucceeds(addDoc(collection(alice(), 'groups/g1/boards/b1/strokes'), { type: 'liquify', userId: 'alice', layerId: 'base', clientTs: 10, points: pts(3), radius: 40, strength: 0.5, mode: 'push' })));
+await check('member adds an image op', () => assertSucceeds(addDoc(collection(alice(), 'groups/g1/boards/b1/strokes'), { type: 'image', userId: 'alice', layerId: 'base', clientTs: 11, url: 'https://x/y.png', x: 0, y: 0, w: 10, h: 10 })));
+
 await check('member cannot delete the group', () => assertFails(deleteDoc(doc(bob(), 'groups/g1'))));
 await check('owner can delete the group', () => assertSucceeds(deleteDoc(doc(alice(), 'groups/g1'))));
 

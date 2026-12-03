@@ -35,6 +35,117 @@ class _GroupMembersViewState extends State<GroupMembersView> {
   late String _memberKey = widget.group.memberIds.join(',');
 
   bool get _isOwner => widget.group.ownerId == widget.uid;
+  bool get _canManage => widget.group.canManage(widget.uid);
+
+  Future<void> _run(Future<void> Function() action) async {
+    try {
+      await action();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('操作失敗，請稍後再試')));
+      }
+    }
+  }
+
+  /// 服主、管理員才看得到：誰可以畫畫、鎖定白板。
+  Widget _paintSettings(Group group) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
+      decoration: BoxDecoration(
+        color: context.appColors.card,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: context.appColors.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('白板權限', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 6),
+          Text('誰可以畫畫', style: TextStyle(fontSize: 12, color: context.appColors.muted)),
+          const SizedBox(height: 4),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              for (final p in DrawPolicy.values)
+                ChoiceChip(
+                  label: Text(p.label),
+                  selected: group.drawPolicy == p,
+                  showCheckmark: false,
+                  onSelected: (_) => _run(() => _service.setDrawPolicy(group.id, p)),
+                ),
+            ],
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('鎖定白板'),
+            subtitle: const Text('鎖定後只有服主和管理員能畫', style: TextStyle(fontSize: 12)),
+            value: group.locked,
+            onChanged: (v) => _run(() => _service.setLocked(group.id, v)),
+          ),
+          if (group.paintBannedIds.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(
+                '被禁止畫畫：${group.paintBannedIds.where(group.memberIds.contains).length} 人（在下面的成員選單可以恢復）',
+                style: TextStyle(fontSize: 12, color: context.appColors.muted),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _badge(String text, Color bg, Color fg) => Container(
+        margin: const EdgeInsets.only(left: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(10)),
+        child: Text(text, style: TextStyle(color: fg, fontSize: 11, fontWeight: FontWeight.w700)),
+      );
+
+  Widget? _memberMenu(String id, String name) {
+    final group = widget.group;
+    if (!group.canModerate(widget.uid, id)) return null;
+    final role = group.roleOf(id);
+    final banned = group.isPaintBanned(id);
+    return PopupMenuButton<String>(
+      tooltip: '管理',
+      icon: const Icon(Icons.more_horiz),
+      onSelected: (v) {
+        switch (v) {
+          case 'admin':
+            _run(() => _service.setRole(group.id, id, GroupRole.admin));
+          case 'member':
+            _run(() => role == GroupRole.admin
+                ? _service.removeAdmin(group.id, id)
+                : _service.setRole(group.id, id, GroupRole.member));
+          case 'guest':
+            _run(() => role == GroupRole.admin
+                ? _service.removeAdmin(group.id, id, to: GroupRole.guest)
+                : _service.setRole(group.id, id, GroupRole.guest));
+          case 'ban':
+            _run(() => _service.setPaintBanned(group.id, id, !banned));
+          case 'kick':
+            _confirm('移出 $name？', '對方會立刻失去聊天室與白板的存取權。',
+                () => _service.kick(group.id, id));
+        }
+      },
+      itemBuilder: (context) => [
+        if (_isOwner && role != GroupRole.admin)
+          const PopupMenuItem(value: 'admin', child: Text('設為管理員')),
+        if (role != GroupRole.member) const PopupMenuItem(value: 'member', child: Text('設為成員')),
+        if (role != GroupRole.guest) const PopupMenuItem(value: 'guest', child: Text('設為訪客')),
+        if (role != GroupRole.admin)
+          PopupMenuItem(value: 'ban', child: Text(banned ? '恢復畫畫' : '禁止畫畫')),
+        PopupMenuItem(
+          value: 'kick',
+          child: Text('移出群組', style: TextStyle(color: AppPalette.deleteColor)),
+        ),
+      ],
+    );
+  }
 
   @override
   void didUpdateWidget(GroupMembersView oldWidget) {
@@ -97,6 +208,7 @@ class _GroupMembersViewState extends State<GroupMembersView> {
             ),
             child: Text(group.description, style: const TextStyle(height: 1.5)),
           ),
+        if (_canManage) _paintSettings(group),
         Text(
           '成員 ${group.memberCount}',
           style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
@@ -141,7 +253,6 @@ class _GroupMembersViewState extends State<GroupMembersView> {
 
   Widget _row(String id, UserProfile? profile) {
     final name = profile?.nameOrDefault ?? '成員';
-    final isOwnerRow = id == widget.group.ownerId;
 
     return ListTile(
       contentPadding: EdgeInsets.zero,
@@ -160,39 +271,26 @@ class _GroupMembersViewState extends State<GroupMembersView> {
               style: const TextStyle(fontWeight: FontWeight.w700),
             ),
           ),
-          if (isOwnerRow) ...[
-            const SizedBox(width: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-              decoration: BoxDecoration(
-                color: context.appColors.vermilion,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Text(
-                '房主',
-                style: TextStyle(
-                  color: context.appColors.onPrimary,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-          ],
+          ...switch (widget.group.roleOf(id)) {
+            GroupRole.owner => [
+                _badge('服主', context.appColors.vermilion, context.appColors.onPrimary),
+              ],
+            GroupRole.admin => [
+                _badge('管理員', context.appColors.auxiliary, context.appColors.onAuxiliary),
+              ],
+            GroupRole.guest => [
+                _badge('訪客', context.appColors.fill, context.appColors.sub),
+              ],
+            _ => const <Widget>[],
+          },
+          if (widget.group.isPaintBanned(id))
+            _badge('禁畫', context.appColors.dangerBg, context.appColors.danger),
         ],
       ),
       subtitle: (profile?.bio ?? '').isEmpty
           ? null
           : Text(profile!.bio, maxLines: 1, overflow: TextOverflow.ellipsis),
-      trailing: (_isOwner && !isOwnerRow)
-          ? TextButton(
-              onPressed: () => _confirm(
-                '移出 $name？',
-                '對方會立刻失去聊天室與白板的存取權。',
-                () => _service.kick(widget.group.id, id),
-              ),
-              child: const Text('移出'),
-            )
-          : null,
+      trailing: _memberMenu(id, name),
       onTap: () => Navigator.of(context).push(
         MaterialPageRoute(
           builder: (context) => UserProfileScreen(
