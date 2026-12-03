@@ -32,20 +32,29 @@ class CommissionService {
   }
 
   Future<List<Commission>> fetchByUser(String uid) async {
-    final snap = await _col
-        .where('userId', isEqualTo: uid)
-        .orderBy('createdAt', descending: true)
-        .limit(100)
-        .get();
-    return snap.docs.map(Commission.fromDoc).toList();
+    final snapshot = await _col.where('userId', isEqualTo: uid).get();
+    return _newestFirst(snapshot.docs.map(Commission.fromDoc));
   }
 
   Stream<List<Commission>> streamByUser(String uid) => _col
       .where('userId', isEqualTo: uid)
-      .orderBy('createdAt', descending: true)
-      .limit(100)
       .snapshots()
-      .map((snapshot) => snapshot.docs.map(Commission.fromDoc).toList());
+      .map((snapshot) => _newestFirst(snapshot.docs.map(Commission.fromDoc)));
+
+  List<Commission> _newestFirst(Iterable<Commission> commissions) {
+    final sorted = commissions.toList()
+      ..sort((a, b) {
+        final aCreatedAt = a.createdAt;
+        final bCreatedAt = b.createdAt;
+        if (aCreatedAt == null) {
+          return bCreatedAt == null ? a.id.compareTo(b.id) : 1;
+        }
+        if (bCreatedAt == null) return -1;
+        final byCreatedAt = bCreatedAt.compareTo(aCreatedAt);
+        return byCreatedAt != 0 ? byCreatedAt : a.id.compareTo(b.id);
+      });
+    return sorted.take(100).toList();
+  }
 
   Stream<Commission?> stream(String id) => _col
       .doc(id)

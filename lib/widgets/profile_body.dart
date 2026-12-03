@@ -494,7 +494,12 @@ class ProfileBodyState extends State<ProfileBody> {
 
   Widget _streamFailure(String label, VoidCallback onRetry) {
     return Center(
-      child: TextButton(onPressed: onRetry, child: Text('$label讀取失敗，點擊重試')),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TextButton(onPressed: onRetry, child: Text('$label讀取失敗，點擊重試')),
+        ],
+      ),
     );
   }
 
