@@ -1,7 +1,7 @@
 import 'package:art_platform/theme/app_theme.dart';
 import 'package:art_platform/utils/integer_amount_input_formatter.dart';
 import 'package:art_platform/widgets/commission_budget_filter_dialog.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

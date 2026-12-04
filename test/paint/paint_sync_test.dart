@@ -10,7 +10,7 @@ import 'package:art_platform/paint/ui/paint_canvas.dart';
 import 'package:art_platform/paint/ui/paint_studio.dart';
 import 'package:art_platform/theme/app_theme.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _plistB64 =

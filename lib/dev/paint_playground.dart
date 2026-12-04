@@ -6,7 +6,7 @@
 //   flutter run -t lib/dev/paint_playground.dart            （手機／平板）
 //   flutter run -d chrome -t lib/dev/paint_playground.dart  （電腦瀏覽器）
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../paint/document.dart';
 import '../paint/sync.dart';

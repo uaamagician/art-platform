@@ -1,6 +1,6 @@
 // 畫布的彈出面板：筆刷、圖層、圖層設定、濾鏡。
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../theme/app_theme.dart';
 import '../brushes.dart';

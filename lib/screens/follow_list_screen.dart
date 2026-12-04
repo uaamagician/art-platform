@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../models/user_profile.dart';
 import '../services/follow_service.dart';
@@ -59,8 +59,9 @@ class _FollowListScreenState extends State<FollowListScreen> {
               ),
             );
           }
-          if (!snapshot.hasData)
+          if (!snapshot.hasData) {
             return const Center(child: CircularProgressIndicator());
+          }
           final rows = snapshot.data!;
           if (rows.isEmpty) {
             return Center(

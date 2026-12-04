@@ -1,5 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../models/group.dart';
 import '../services/auth_service.dart';
@@ -151,8 +151,9 @@ class _GroupHomeState extends State<_GroupHome> {
       stream: _service.myGroupsStream(widget.user.uid),
       builder: (context, snapshot) {
         if (snapshot.hasError) return const Center(child: Text('讀取失敗，請確認網路連線'));
-        if (!snapshot.hasData)
+        if (!snapshot.hasData) {
           return const Center(child: CircularProgressIndicator());
+        }
         final groups = snapshot.data!;
         if (groups.isEmpty) {
           return Center(
@@ -211,8 +212,9 @@ class _GroupHomeState extends State<_GroupHome> {
             ),
           );
         }
-        if (!snapshot.hasData)
+        if (!snapshot.hasData) {
           return const Center(child: CircularProgressIndicator());
+        }
         final groups = snapshot.data!;
         return RefreshIndicator(
           color: context.appColors.vermilion,

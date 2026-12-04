@@ -50,6 +50,7 @@ dependencies:
   shared_preferences: ^2.5.6
   archive: ^4.7.1
 
+  material_ui: any
 dev_dependencies:
   flutter_test:
     sdk: flutter

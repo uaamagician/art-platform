@@ -2,7 +2,7 @@ import 'dart:ui' as ui;
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../models/group.dart';
 import '../screens/image_viewer_screen.dart';
@@ -139,8 +139,9 @@ class _GroupChatViewState extends State<GroupChatView> {
               if (snapshot.hasError) {
                 return const Center(child: Text('讀取失敗，請確認網路連線'));
               }
-              if (!snapshot.hasData)
+              if (!snapshot.hasData) {
                 return const Center(child: CircularProgressIndicator());
+              }
               final messages = snapshot.data!;
               if (messages.isEmpty) {
                 return Center(
