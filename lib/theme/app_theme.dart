@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
+
 import 'package:shared_preferences/shared_preferences.dart';
+
 
 class AppPalette extends ThemeExtension<AppPalette> {
   static const likeColor = Color(0xFFE53935);

@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'package:flutter_staggered_grid_view/flutter_staggered_grid_view.dart';
+
+
 import '../models/post.dart';
 import '../screens/post_detail_screen.dart';
 import '../services/content_filter_service.dart';

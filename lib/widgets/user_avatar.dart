@@ -27,7 +27,10 @@ class UserAvatar extends StatelessWidget {
       radius: radius,
       backgroundColor: scheme.primaryContainer,
       backgroundImage: photoUrl.isNotEmpty
-          ? CachedNetworkImageProvider(photoUrl)
+          //? CachedNetworkImageProvider(photoUrl)
+          ? CachedNetworkImageProvider(
+            '$photoUrl${photoUrl.contains('?') ? '&' : '?'}v=${photoUrl.hashCode}',
+          ) //testing_by_gene
           : null,
       child: photoUrl.isEmpty
           ? Text(
