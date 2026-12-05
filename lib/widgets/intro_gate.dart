@@ -74,7 +74,7 @@ class _IntroGateState extends State<IntroGate>
     try {
       await Future.wait([
         precacheImage(const AssetImage(HualaAssets.logo), context),
-        precacheImage(const AssetImage(HualaAssets.walk), context),
+        WalkSprite.precache(context),
         _cacheSvg(HualaAssets.wordmarkZh),
         _cacheSvg(HualaAssets.wordmarkEn),
       ]).timeout(const Duration(milliseconds: 1200));

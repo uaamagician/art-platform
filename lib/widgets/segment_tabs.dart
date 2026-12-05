@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_theme.dart';
+import 'motion.dart';
 
 /// Pill-shaped text tabs used for in-page switching (no swipe, so the page-level swipe keeps working).
 class SegmentTabs extends StatelessWidget {
@@ -26,75 +27,73 @@ class SegmentTabs extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final pill = selectedColor ?? (dark ? colors.toggleSelected : colors.card);
-    final on =
-        selectedTextColor ?? (dark ? colors.onToggleSelected : colors.ink);
-    final off = unselectedTextColor ?? colors.muted;
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: backgroundColor ?? colors.tint,
-        borderRadius: BorderRadius.circular(24),
-      ),
-      // 選中的白色底會滑到被點的那一格，而不是各自閃一下。
-      child: LayoutBuilder(
-        builder: (context, box) {
-          final slot = box.maxWidth / labels.length;
-          return Stack(
-            children: [
-              AnimatedPositioned(
-                duration: const Duration(milliseconds: 320),
-                curve: Curves.easeOutBack,
-                left: slot * selected,
-                width: slot,
-                top: 0,
-                bottom: 0,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: pill,
-                    borderRadius: BorderRadius.circular(20),
-                    boxShadow: [
-                      BoxShadow(
-                        color: colors.ink.withValues(alpha: 0.08),
-                        blurRadius: 6,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              Row(
-                children: [
-                  for (var i = 0; i < labels.length; i++)
-                    Expanded(
-                      child: GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () => onChanged(i),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 9),
-                          child: Center(
-                            child: AnimatedDefaultTextStyle(
-                              duration: const Duration(milliseconds: 220),
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: i == selected
-                                    ? FontWeight.w700
-                                    : FontWeight.w500,
-                                color: i == selected ? on : off,
-                              ),
-                              child: Text(labels[i]),
+    // 舊參數（底色、選中色）是給方塊式標籤用的，這個樣式不需要，統一用主題色。
+    final on = colors.ink;
+    final off = colors.muted;
+    const accent = hualaTeal;
+    // 沒有底色方塊：選中的字加粗，底下一條發光的線會滑到被點的那一格。
+    return LayoutBuilder(
+      builder: (context, box) {
+        final slot = box.maxWidth / labels.length;
+        return Stack(
+          children: [
+            Row(
+              children: [
+                for (var i = 0; i < labels.length; i++)
+                  Expanded(
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => onChanged(i),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(0, 10, 0, 14),
+                        child: Center(
+                          child: AnimatedDefaultTextStyle(
+                            duration: const Duration(milliseconds: 220),
+                            style: TextStyle(
+                              fontSize: i == selected ? 15 : 14,
+                              fontWeight: i == selected
+                                  ? FontWeight.w800
+                                  : FontWeight.w500,
+                              color: i == selected ? on : off,
                             ),
+                            child: Text(labels[i]),
                           ),
                         ),
                       ),
                     ),
-                ],
+                  ),
+              ],
+            ),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 3,
+              height: 1,
+              child: ColoredBox(color: colors.line),
+            ),
+            AnimatedPositioned(
+              duration: const Duration(milliseconds: 360),
+              curve: Curves.easeOutBack,
+              left: slot * selected + slot / 2 - 14,
+              width: 28,
+              bottom: 1,
+              height: 4,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: accent,
+                  borderRadius: BorderRadius.circular(2),
+                  boxShadow: [
+                    BoxShadow(
+                      color: accent.withValues(alpha: 0.7),
+                      blurRadius: 10,
+                    ),
+                  ],
+                ),
               ),
-            ],
-          );
-        },
-      ),
+            ),
+          ],
+        );
+      },
     );
   }
 }

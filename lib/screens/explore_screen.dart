@@ -18,6 +18,7 @@ import '../widgets/segment_tabs.dart';
 import 'category_posts_screen.dart';
 import 'search_results_screen.dart';
 import '../widgets/mascot.dart';
+import '../widgets/motion.dart';
 
 class ExploreScreen extends StatefulWidget {
   const ExploreScreen({super.key});
@@ -232,19 +233,19 @@ class _ExploreScreenState extends State<ExploreScreen> {
                         )
                       : null,
                   filled: true,
-                  fillColor: context.appColors.card,
+                  fillColor: context.appColors.tint,
                   contentPadding: const EdgeInsets.symmetric(vertical: 10),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(24),
-                    borderSide: BorderSide(color: context.appColors.fillLine),
+                    borderSide: BorderSide.none,
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(24),
-                    borderSide: BorderSide(color: context.appColors.fillLine),
+                    borderSide: BorderSide.none,
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(24),
-                    borderSide: BorderSide(color: context.appColors.primary),
+                    borderSide: const BorderSide(color: hualaTeal, width: 1.5),
                   ),
                 ),
                 onSubmitted: _openSearch,

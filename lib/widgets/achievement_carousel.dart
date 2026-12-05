@@ -46,14 +46,8 @@ class _AchievementCarouselState extends State<AchievementCarousel> {
     final unlocked = widget.achievements.where((a) => a.unlocked).length;
     final total = widget.achievements.length;
 
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16),
-      padding: const EdgeInsets.fromLTRB(0, 16, 0, 14),
-      decoration: BoxDecoration(
-        color: colors.card,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: colors.line),
-      ),
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -182,8 +176,7 @@ class _AchievementCarouselState extends State<AchievementCarousel> {
                 colors: [Color(0xFF58D0D1), hualaTeal, Color(0xFF2A9B9C)],
               )
             : null,
-        color: on ? null : colors.tint,
-        border: on ? null : Border.all(color: colors.line),
+        color: on ? null : colors.tint.withValues(alpha: 0.7),
         boxShadow: on
             ? [
                 BoxShadow(

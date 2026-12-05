@@ -11,7 +11,17 @@ class HualaAssets {
   static const logo = 'assets/brand/huala_logo.png';
   static const wordmarkZh = 'assets/brand/huala_zh.svg'; // 畫啦！
   static const wordmarkEn = 'assets/brand/huala_text.svg'; // huala
-  static const walk = 'assets/mascot/walk.gif';
+  /// 走路動畫的 8 張分格圖（由原本的 GIF 拆出來），用圖片切換比 GIF 順。
+  static const walkFrames = [
+    'assets/mascot/walk/f1.png',
+    'assets/mascot/walk/f2.png',
+    'assets/mascot/walk/f3.png',
+    'assets/mascot/walk/f4.png',
+    'assets/mascot/walk/f5.png',
+    'assets/mascot/walk/f6.png',
+    'assets/mascot/walk/f7.png',
+    'assets/mascot/walk/f8.png',
+  ];
   static const idle = 'assets/mascot/idle.png';
   static const happy = [
     'assets/mascot/happy_1.png',
@@ -60,6 +70,69 @@ class HualaWordmark extends StatelessWidget {
   }
 }
 
+/// 走路的花拉：一張一張換圖（8 格、每秒 8 張），圖都預先載好，不會在換格時卡頓。
+/// 圖片面朝左。
+class WalkSprite extends StatefulWidget {
+  final double height;
+
+  const WalkSprite({super.key, required this.height});
+
+  /// 提前把 8 張圖載進記憶體（開場動畫會先呼叫）。
+  static Future<void> precache(BuildContext context) => Future.wait([
+    for (final f in HualaAssets.walkFrames)
+      precacheImage(AssetImage(f), context),
+  ]);
+
+  @override
+  State<WalkSprite> createState() => _WalkSpriteState();
+}
+
+class _WalkSpriteState extends State<WalkSprite>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1000),
+  )..repeat();
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    WalkSprite.precache(context);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final frames = HualaAssets.walkFrames;
+    final width = widget.height * 240 / 360;
+    return RepaintBoundary(
+      child: SizedBox(
+        width: width,
+        height: widget.height,
+        child: AnimatedBuilder(
+          animation: _controller,
+          builder: (context, _) {
+            final i =
+                (_controller.value * frames.length).floor() % frames.length;
+            return Image.asset(
+              frames[i],
+              height: widget.height,
+              fit: BoxFit.contain,
+              gaplessPlayback: true,
+              filterQuality: FilterQuality.medium,
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
 /// 讀取中：花拉原地走路。整頁等待用，不要放在按鈕裡（按鈕裡請用小圈圈）。
 class MascotLoading extends StatelessWidget {
   final double size;
@@ -73,12 +146,7 @@ class MascotLoading extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Image.asset(
-            HualaAssets.walk,
-            height: size,
-            fit: BoxFit.contain,
-            gaplessPlayback: true,
-          ),
+          WalkSprite(height: size),
           if (label != null) ...[
             const SizedBox(height: 6),
             Text(
@@ -102,11 +170,15 @@ class MascotFace extends StatefulWidget {
   final int? variant;
   final int seed;
 
+  /// false 時完全不動（導覽、說明卡片用）。
+  final bool animate;
+
   const MascotFace.happy({
     super.key,
     this.size = 120,
     this.variant,
     this.seed = 0,
+    this.animate = true,
   }) : mood = MascotMood.happy;
 
   const MascotFace.sad({
@@ -114,12 +186,14 @@ class MascotFace extends StatefulWidget {
     this.size = 120,
     this.variant,
     this.seed = 0,
+    this.animate = true,
   }) : mood = MascotMood.sad;
 
   const MascotFace.idle({super.key, this.size = 120})
     : mood = MascotMood.idle,
       variant = 0,
-      seed = 0;
+      seed = 0,
+      animate = false;
 
   @override
   State<MascotFace> createState() => _MascotFaceState();
@@ -149,6 +223,13 @@ class _MascotFaceState extends State<MascotFace>
       MascotMood.idle => const [HualaAssets.idle],
     };
     final index = (widget.variant ?? widget.seed) % list.length;
+    final image = Image.asset(
+      list[index],
+      height: widget.size,
+      fit: BoxFit.contain,
+      filterQuality: FilterQuality.medium,
+    );
+    if (!widget.animate) return image;
     return AnimatedBuilder(
       animation: _controller,
       builder: (context, child) {
@@ -167,12 +248,7 @@ class _MascotFaceState extends State<MascotFace>
           child: Transform.rotate(angle: angle, child: child),
         );
       },
-      child: Image.asset(
-        list[index],
-        height: widget.size,
-        fit: BoxFit.contain,
-        filterQuality: FilterQuality.medium,
-      ),
+      child: image,
     );
   }
 }

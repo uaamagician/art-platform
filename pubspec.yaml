@@ -81,6 +81,7 @@ flutter:
     - assets/images/explore_styles/
     - assets/brand/
     - assets/mascot/
+    - assets/mascot/walk/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

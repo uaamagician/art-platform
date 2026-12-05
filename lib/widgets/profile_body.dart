@@ -381,33 +381,33 @@ class ProfileBodyState extends State<ProfileBody> {
   }
 
   Widget _buildMyBio() {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(18, 6, 6, 6),
-      decoration: BoxDecoration(
-        color: context.appColors.card,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: context.appColors.line),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              _bio.isEmpty ? '還沒有自我介紹，寫一句話讓大家認識你' : _bio,
-              style: TextStyle(
-                color: _bio.isEmpty
-                    ? context.appColors.muted
-                    : context.appColors.ink,
-                height: 1.4,
-              ),
+    // 不加外框，文字直接放在畫面上，右邊一個小小的編輯鈕。
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Flexible(
+          child: Text(
+            _bio.isEmpty ? '還沒有自我介紹，寫一句話讓大家認識你' : _bio,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: _bio.isEmpty
+                  ? context.appColors.muted
+                  : context.appColors.ink,
+              height: 1.5,
             ),
           ),
-          IconButton(
-            tooltip: '編輯自我介紹',
-            onPressed: _editBio,
-            icon: const Icon(Icons.edit_outlined),
+        ),
+        IconButton(
+          tooltip: '編輯自我介紹',
+          visualDensity: VisualDensity.compact,
+          onPressed: _editBio,
+          icon: Icon(
+            Icons.edit_outlined,
+            size: 18,
+            color: context.appColors.muted,
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -441,18 +441,20 @@ class ProfileBodyState extends State<ProfileBody> {
       ),
     );
 
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16),
-      padding: const EdgeInsets.symmetric(horizontal: 6),
-      decoration: BoxDecoration(
-        color: context.appColors.card,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: context.appColors.line),
-      ),
+    // 不加外框，三個數字中間只用細細的分隔線。
+    Widget divider() => Container(
+      width: 1,
+      height: 26,
+      color: context.appColors.line,
+    );
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24),
       child: Row(
         children: [
           cell('作品', _stats.posts, null),
+          divider(),
           cell('粉絲', _stats.followers, () => _openFollowList(true)),
+          divider(),
           cell('追蹤中', _stats.following, () => _openFollowList(false)),
         ],
       ),

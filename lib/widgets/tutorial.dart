@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../theme/app_theme.dart';
 import 'app_bottom_nav.dart';
 import 'mascot.dart';
 import 'motion.dart';
@@ -139,7 +138,6 @@ class _CoachTourState extends State<_CoachTour> with TickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
     final size = MediaQuery.sizeOf(context);
     final stop = _stops[_index];
     final last = _index == _stops.length - 1;
@@ -167,28 +165,43 @@ class _CoachTourState extends State<_CoachTour> with TickerProviderStateMixin {
                     painter: _SpotlightPainter(
                       hole: rect,
                       pulse: Curves.easeInOut.transform(_pulse.value),
-                      scrim: Colors.black.withValues(alpha: 0.78),
+                      scrim: const Color(0xFF06191A).withValues(alpha: 0.93),
                     ),
                   );
                 },
               ),
             ),
           ),
-          // 說明卡片
-          AnimatedBuilder(
-            animation: _move,
-            builder: (context, _) {
+          // 說明文字：不放在方框裡，直接寫在暗色畫面上。
+          Builder(
+            builder: (context) {
               final hole = _to;
               final center = hole == null;
-              final cardWidth = math.min(size.width - 40, 360.0);
-              final cardLeft = (size.width - cardWidth) / 2;
-              final top = center ? null : hole.top - 16;
               return Positioned(
-                left: cardLeft,
-                width: cardWidth,
-                top: center ? size.height * 0.27 : null,
-                bottom: center ? null : size.height - (top ?? 0),
-                child: _card(context, stop, last, cardWidth, hole, colors),
+                left: 0,
+                right: 0,
+                top: center ? size.height * 0.2 : null,
+                bottom: center ? null : size.height - hole.top + 10,
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 360),
+                  switchInCurve: Curves.easeOutCubic,
+                  transitionBuilder: (child, animation) => FadeTransition(
+                    opacity: animation,
+                    child: SlideTransition(
+                      position: Tween(
+                        begin: const Offset(0, 0.05),
+                        end: Offset.zero,
+                      ).animate(animation),
+                      child: child,
+                    ),
+                  ),
+                  child: KeyedSubtree(
+                    key: ValueKey(_index),
+                    child: center
+                        ? _centerText(stop, last)
+                        : _targetText(stop, hole, size.width),
+                  ),
+                ),
               );
             },
           ),
@@ -197,200 +210,189 @@ class _CoachTourState extends State<_CoachTour> with TickerProviderStateMixin {
     );
   }
 
-  Widget _card(
-    BuildContext context,
-    _Stop stop,
-    bool last,
-    double width,
-    Rect? hole,
-    AppPalette colors,
-  ) {
-    final center = hole == null;
-    // 箭頭對準目標的水平中心。
-    final arrowX = center
-        ? 0.0
-        : (hole.center.dx - (MediaQuery.sizeOf(context).width - width) / 2)
-              .clamp(34.0, width - 34.0);
-    return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 320),
-      switchInCurve: Curves.easeOutCubic,
-      transitionBuilder: (child, animation) => FadeTransition(
-        opacity: animation,
-        child: SlideTransition(
-          position: Tween(
-            begin: const Offset(0, 0.06),
-            end: Offset.zero,
-          ).animate(animation),
-          child: child,
+  Widget _controls({required bool last, required bool center}) {
+    return Row(
+      mainAxisAlignment: center
+          ? MainAxisAlignment.center
+          : MainAxisAlignment.spaceBetween,
+      children: [
+        if (!last)
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => Navigator.of(context).pop(),
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(0, 12, center ? 28 : 12, 12),
+              child: Text(
+                '跳過',
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.5),
+                  letterSpacing: 2,
+                ),
+              ),
+            ),
+          ),
+        Pressable(
+          onTap: _next,
+          child: Container(
+            height: 46,
+            padding: EdgeInsets.symmetric(horizontal: last || center ? 30 : 0),
+            width: last || center ? null : 46,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(23),
+              gradient: const LinearGradient(
+                colors: [Color(0xFF58D0D1), Color(0xFF2A9B9C)],
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: hualaTeal.withValues(alpha: 0.55),
+                  blurRadius: 18,
+                  spreadRadius: 1,
+                ),
+              ],
+            ),
+            child: last || center
+                ? Text(
+                    last ? '開始使用' : '出發',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 2,
+                    ),
+                  )
+                : const Icon(Icons.arrow_forward_rounded, color: Colors.white),
+          ),
         ),
-      ),
+      ],
+    );
+  }
+
+  /// 開場、結尾：花拉在上、文字置中。
+  Widget _centerText(_Stop stop, bool last) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 36),
       child: Column(
-        key: ValueKey(_index),
         mainAxisSize: MainAxisSize.min,
         children: [
-          Stack(
-            clipBehavior: Clip.none,
+          MascotFace.happy(size: 150, variant: stop.mascot, animate: false),
+          const SizedBox(height: 22),
+          Text(
+            stop.title,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 28,
+              fontWeight: FontWeight.w900,
+              letterSpacing: 2,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            stop.body,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: 0.72),
+              fontSize: 15,
+              height: 1.8,
+            ),
+          ),
+          const SizedBox(height: 18),
+          _controls(last: last, center: true),
+        ],
+      ),
+    );
+  }
+
+  /// 指向底部按鈕：大大的編號、標題、說明，一條細線連到被照亮的按鈕。
+  Widget _targetText(_Stop stop, Rect hole, double width) {
+    final n = _index.toString().padLeft(2, '0');
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 30),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Container(
-                width: width,
-                margin: EdgeInsets.only(top: center ? 70 : 54),
-                padding: EdgeInsets.fromLTRB(22, center ? 68 : 26, 22, 18),
-                decoration: BoxDecoration(
-                  color: colors.card,
-                  borderRadius: BorderRadius.circular(26),
-                  border: Border.all(color: hualaTeal.withValues(alpha: 0.35)),
-                  boxShadow: [
-                    BoxShadow(
-                      color: hualaTeal.withValues(alpha: 0.28),
-                      blurRadius: 30,
-                      offset: const Offset(0, 10),
-                    ),
-                  ],
-                ),
+              Expanded(
                 child: Column(
-                  crossAxisAlignment: center
-                      ? CrossAxisAlignment.center
-                      : CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      mainAxisAlignment: center
-                          ? MainAxisAlignment.center
-                          : MainAxisAlignment.start,
-                      children: [
-                        if (!center)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 9,
-                              vertical: 2,
-                            ),
-                            margin: const EdgeInsets.only(right: 8),
-                            decoration: BoxDecoration(
-                              color: colors.cyanBg,
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Text(
-                              '$_index / ${_stops.length - 2}',
-                              style: TextStyle(
-                                fontSize: 11.5,
-                                fontWeight: FontWeight.w800,
-                                color: colors.auxiliary,
-                              ),
-                            ),
-                          ),
-                        Text(
-                          stop.title,
-                          style: const TextStyle(
-                            fontSize: 21,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
                     Text(
-                      stop.body,
-                      textAlign: center ? TextAlign.center : TextAlign.start,
+                      n,
                       style: TextStyle(
-                        fontSize: 14.5,
-                        height: 1.6,
-                        color: colors.sub,
+                        fontSize: 68,
+                        height: 0.95,
+                        fontWeight: FontWeight.w200,
+                        color: hualaTeal.withValues(alpha: 0.95),
                       ),
                     ),
-                    const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        if (!last)
-                          TextButton(
-                            onPressed: () => Navigator.of(context).pop(),
-                            child: Text(
-                              '跳過',
-                              style: TextStyle(color: colors.muted),
-                            ),
-                          ),
-                        const Spacer(),
-                        Pressable(
-                          onTap: _next,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 26,
-                              vertical: 11,
-                            ),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(22),
-                              gradient: const LinearGradient(
-                                colors: [Color(0xFF58D0D1), Color(0xFF2A9B9C)],
-                              ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: hualaTeal.withValues(alpha: 0.4),
-                                  blurRadius: 12,
-                                  offset: const Offset(0, 5),
-                                ),
-                              ],
-                            ),
-                            child: Text(
-                              last ? '開始使用' : (_index == 0 ? '出發' : '下一個'),
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 1.5,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
+                    const SizedBox(height: 6),
+                    Text(
+                      stop.title,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 27,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 2,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      stop.body,
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.74),
+                        fontSize: 14.5,
+                        height: 1.75,
+                      ),
                     ),
                   ],
                 ),
               ),
-              // 花拉探頭出來（置中卡片在最上面，其他的坐在卡片右上角）。
-              Positioned(
-                top: 0,
-                left: center ? 0 : null,
-                right: center ? 0 : 18,
-                child: Center(
-                  child: FadeInUp(
-                    distance: 14,
-                    child: MascotFace.happy(
-                      size: center ? 130 : 92,
-                      variant: stop.mascot,
-                    ),
-                  ),
-                ),
-              ),
+              const SizedBox(width: 8),
+              MascotFace.happy(size: 104, variant: stop.mascot, animate: false),
             ],
           ),
-          if (!center)
-            // 往下指向目標的小箭頭。
-            SizedBox(
-              width: width,
-              height: 12,
-              child: CustomPaint(painter: _ArrowPainter(arrowX, colors.card)),
-            ),
+          const SizedBox(height: 6),
+          _controls(last: false, center: false),
+          // 細線從文字一路連到目標。
+          SizedBox(
+            height: 30,
+            width: double.infinity,
+            child: CustomPaint(painter: _LinePainter(hole.center.dx - 30)),
+          ),
         ],
       ),
     );
   }
 }
 
-class _ArrowPainter extends CustomPainter {
+class _LinePainter extends CustomPainter {
   final double x;
-  final Color color;
 
-  _ArrowPainter(this.x, this.color);
+  _LinePainter(this.x);
 
   @override
   void paint(Canvas canvas, Size size) {
-    final path = Path()
-      ..moveTo(x - 11, 0)
-      ..lineTo(x, size.height)
-      ..lineTo(x + 11, 0)
-      ..close();
-    canvas.drawPath(path, Paint()..color = color);
+    final rect = Rect.fromLTWH(x - 0.75, 0, 1.5, size.height);
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [hualaTeal.withValues(alpha: 0), hualaTeal],
+        ).createShader(rect),
+    );
+    canvas.drawCircle(
+      Offset(x, size.height - 1),
+      3.5,
+      Paint()..color = hualaTeal,
+    );
   }
 
   @override
-  bool shouldRepaint(_ArrowPainter old) => old.x != x || old.color != color;
+  bool shouldRepaint(_LinePainter old) => old.x != x;
 }
 
 class _SpotlightPainter extends CustomPainter {
@@ -430,13 +432,6 @@ class _SpotlightPainter extends CustomPainter {
         ..strokeWidth = 2.5
         ..color = hualaTeal.withValues(alpha: 0.9 - 0.4 * pulse)
         ..maskFilter = MaskFilter.blur(BlurStyle.normal, 2 + 3 * pulse),
-    );
-    canvas.drawRRect(
-      rr.inflate(1),
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.5
-        ..color = Colors.white.withValues(alpha: 0.85),
     );
   }
 
@@ -500,11 +495,7 @@ class _MascotWalkerState extends State<MascotWalker>
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: () => showTutorial(context),
-                child: Image.asset(
-                  HualaAssets.walk,
-                  height: widget.size,
-                  gaplessPlayback: true,
-                ),
+                child: WalkSprite(height: widget.size),
               ),
             ),
           ),
