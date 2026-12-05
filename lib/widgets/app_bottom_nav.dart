@@ -12,6 +12,9 @@ class AppBottomNav extends StatelessWidget {
   static const labels = ['探索', '群組', '主頁', '發布', '個人'];
   static const homeIndex = 2;
 
+  /// 每個項目的位置，給使用教學的聚光燈用。
+  static final slotKeys = List<GlobalKey>.generate(5, (_) => GlobalKey());
+
   static const _barHeight = 68.0;
   static const _circleSize = 54.0;
   static const _overhang = _circleSize / 2;
@@ -61,21 +64,42 @@ class AppBottomNav extends StatelessWidget {
                     final slot = box.maxWidth / labels.length;
                     return Stack(
                       children: [
-                        // 選中的項目底下有一顆會滑過去的底色，主頁被選中時淡出（主頁有自己的圓鈕）。
+                        // 選中的項目圖示後面有一顆青綠圓鈕，會滑到被點的那一格；
+                        // 主頁被選中時淡出（主頁有自己的大圓鈕）。
                         AnimatedPositioned(
-                          duration: const Duration(milliseconds: 380),
-                          curve: Curves.easeOutCubic,
-                          left: slot * selected + 6,
-                          width: slot - 12,
-                          top: 9,
-                          bottom: 9,
+                          duration: const Duration(milliseconds: 420),
+                          curve: Curves.easeOutBack,
+                          left: slot * selected + slot / 2 - 22,
+                          width: 44,
+                          top: 4,
+                          height: 44,
                           child: AnimatedOpacity(
-                            duration: const Duration(milliseconds: 220),
+                            duration: const Duration(milliseconds: 200),
                             opacity: selected == homeIndex ? 0 : 1,
                             child: DecoratedBox(
                               decoration: BoxDecoration(
-                                color: colors.cyanBg,
-                                borderRadius: BorderRadius.circular(22),
+                                shape: BoxShape.circle,
+                                gradient: LinearGradient(
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                  colors: [
+                                    Color.lerp(
+                                      colors.auxiliary,
+                                      Colors.white,
+                                      0.16,
+                                    )!,
+                                    colors.auxiliary,
+                                  ],
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: colors.auxiliary.withValues(
+                                      alpha: 0.35,
+                                    ),
+                                    blurRadius: 10,
+                                    offset: const Offset(0, 4),
+                                  ),
+                                ],
                               ),
                             ),
                           ),
@@ -86,7 +110,10 @@ class AppBottomNav extends StatelessWidget {
                               Expanded(
                                 child: i == homeIndex
                                     ? _homeLabel(colors)
-                                    : _item(i, colors),
+                                    : KeyedSubtree(
+                                        key: slotKeys[i],
+                                        child: _item(i, colors),
+                                      ),
                               ),
                           ],
                         ),
@@ -99,7 +126,12 @@ class AppBottomNav extends StatelessWidget {
                 top: 0,
                 left: 0,
                 right: 0,
-                child: Center(child: _homeButton(colors)),
+                child: Center(
+                  child: KeyedSubtree(
+                    key: slotKeys[homeIndex],
+                    child: _homeButton(colors),
+                  ),
+                ),
               ),
             ],
           ),
@@ -115,7 +147,8 @@ class AppBottomNav extends StatelessWidget {
 
   Widget _item(int index, AppPalette colors) {
     final active = index == selected;
-    final color = active ? colors.auxiliary : colors.faint;
+    final color = active ? colors.onAuxiliary : colors.faint;
+    final labelColor = active ? colors.auxiliary : colors.faint;
     return Semantics(
       button: true,
       selected: active,
@@ -125,15 +158,15 @@ class AppBottomNav extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            // 選中時圖示輕輕彈高、放大一點。
+            // 選中時圖示在圓鈕裡輕輕彈一下。
             AnimatedSlide(
               duration: const Duration(milliseconds: 360),
               curve: Curves.easeOutBack,
-              offset: Offset(0, active ? -0.06 : 0),
+              offset: Offset(0, active ? -0.03 : 0),
               child: AnimatedScale(
                 duration: const Duration(milliseconds: 360),
                 curve: Curves.easeOutBack,
-                scale: active ? 1.14 : 1,
+                scale: active ? 1.06 : 1,
                 child: TweenAnimationBuilder<Color?>(
                   duration: const Duration(milliseconds: 240),
                   tween: ColorTween(end: color),
@@ -148,7 +181,7 @@ class AppBottomNav extends StatelessWidget {
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: active ? FontWeight.w700 : FontWeight.w400,
-                color: color,
+                color: labelColor,
               ),
               child: Text(labels[index]),
             ),

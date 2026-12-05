@@ -22,6 +22,7 @@ import 'user_avatar.dart';
 import 'mascot.dart';
 import 'mascot_dialogs.dart';
 import 'motion.dart';
+import 'tutorial.dart';
 
 /// Profile header + stats + level + achievements + content tabs.
 /// Used for the signed-in user's own tab and for anyone else's page.
@@ -346,8 +347,9 @@ class ProfileBodyState extends State<ProfileBody> {
                   ),
                   const Positioned(
                     left: 10,
+                    right: 10,
                     bottom: 0,
-                    child: MascotFace.idle(size: 74),
+                    child: MascotWalker(size: 64),
                   ),
                 ],
               ),

@@ -48,14 +48,47 @@ Future<void> showSadDialog(
 }
 
 /// 升級動畫：花拉開心跳、彩帶往外噴、等級數字彈出來。
-Future<void> showLevelUpDialog(BuildContext context, int level) {
+Future<void> showLevelUpDialog(BuildContext context, int level) =>
+    _showCelebration(
+      context,
+      heading: '升級了！',
+      big: 'Lv.$level',
+      sub: '繼續創作，花拉陪你！',
+      variant: level,
+    );
+
+/// 解鎖成就：同樣的開心花拉＋彩帶，大字是成就名稱。
+Future<void> showAchievementDialog(BuildContext context, Achievement a) =>
+    _showCelebration(
+      context,
+      heading: '解鎖成就！',
+      big: a.title,
+      sub: a.description,
+      variant: a.title.length,
+      bigSize: 30,
+    );
+
+Future<void> _showCelebration(
+  BuildContext context, {
+  required String heading,
+  required String big,
+  required String sub,
+  required int variant,
+  double bigSize = 40,
+}) {
   return showGeneralDialog<void>(
     context: context,
     barrierDismissible: true,
     barrierLabel: '升級',
     barrierColor: Colors.black54,
     transitionDuration: const Duration(milliseconds: 260),
-    pageBuilder: (context, _, _) => _LevelUpCard(level: level),
+    pageBuilder: (context, _, _) => _LevelUpCard(
+      heading: heading,
+      big: big,
+      sub: sub,
+      variant: variant,
+      bigSize: bigSize,
+    ),
     transitionBuilder: (context, animation, _, child) => FadeTransition(
       opacity: animation,
       child: ScaleTransition(
@@ -67,9 +100,19 @@ Future<void> showLevelUpDialog(BuildContext context, int level) {
 }
 
 class _LevelUpCard extends StatefulWidget {
-  final int level;
+  final String heading;
+  final String big;
+  final String sub;
+  final int variant;
+  final double bigSize;
 
-  const _LevelUpCard({required this.level});
+  const _LevelUpCard({
+    required this.heading,
+    required this.big,
+    required this.sub,
+    required this.variant,
+    required this.bigSize,
+  });
 
   @override
   State<_LevelUpCard> createState() => _LevelUpCardState();
@@ -113,10 +156,11 @@ class _LevelUpCardState extends State<_LevelUpCard>
                   child: AnimatedBuilder(
                     animation: _burst,
                     builder: (context, _) => CustomPaint(
-                      painter: _ConfettiPainter(
-                        _burst.value,
-                        [colors.primary, colors.auxiliary, colors.vermilion],
-                      ),
+                      painter: _ConfettiPainter(_burst.value, [
+                        colors.primary,
+                        colors.auxiliary,
+                        colors.vermilion,
+                      ]),
                     ),
                   ),
                 ),
@@ -124,10 +168,10 @@ class _LevelUpCardState extends State<_LevelUpCard>
               Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const MascotFace.happy(size: 150),
+                  MascotFace.happy(size: 150, seed: widget.variant),
                   const SizedBox(height: 14),
                   Text(
-                    '升級了！',
+                    widget.heading,
                     style: TextStyle(
                       fontSize: 24,
                       fontWeight: FontWeight.w800,
@@ -142,17 +186,22 @@ class _LevelUpCardState extends State<_LevelUpCard>
                     builder: (context, v, child) =>
                         Transform.scale(scale: v, child: child),
                     child: Text(
-                      'Lv.${widget.level}',
-                      style: const TextStyle(
-                        fontSize: 40,
+                      widget.big,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: widget.bigSize,
                         fontWeight: FontWeight.w900,
                       ),
                     ),
                   ),
                   const SizedBox(height: 6),
-                  Text(
-                    '繼續創作，花拉陪你！',
-                    style: TextStyle(color: colors.muted),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: Text(
+                      widget.sub,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: colors.muted),
+                    ),
                   ),
                   const SizedBox(height: 16),
                   FilledButton(
@@ -185,7 +234,8 @@ class _ConfettiPainter extends CustomPainter {
       final reach = 90 + (i % 5) * 26.0;
       final fall = 40 * t * t;
       final p =
-          center + Offset(math.cos(angle), math.sin(angle)) * reach * ease +
+          center +
+          Offset(math.cos(angle), math.sin(angle)) * reach * ease +
           Offset(0, fall);
       final paint = Paint()
         ..color = colors[i % colors.length].withValues(alpha: fade);
@@ -222,12 +272,27 @@ class LevelUpWatcher {
       final key = 'lastSeenLevel_$uid';
       final last = prefs.getInt(key);
       await prefs.setInt(key, level);
-      if (last == null || level <= last) return;
+
+      // 成就：記下已解鎖的名單，之後多出來的才慶祝。第一次看到只記錄。
+      final achKey = 'seenAchievements_$uid';
+      final seen = prefs.getStringList(achKey);
+      final now = achievementsFor(stats).where((a) => a.unlocked).toList();
+      await prefs.setStringList(achKey, [for (final a in now) a.title]);
+      final fresh = seen == null
+          ? const <Achievement>[]
+          : now.where((a) => !seen.contains(a.title)).toList();
+
       if (!context.mounted) return;
       _showing = true;
-      await showLevelUpDialog(context, level);
+      if (last != null && level > last) {
+        await showLevelUpDialog(context, level);
+      }
+      for (final a in fresh.take(3)) {
+        if (!context.mounted) return;
+        await showAchievementDialog(context, a);
+      }
     } catch (_) {
-      // 升級動畫只是加分，出錯就算了。
+      // 慶祝動畫只是加分，出錯就算了。
     } finally {
       _showing = false;
     }

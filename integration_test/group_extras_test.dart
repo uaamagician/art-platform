@@ -15,6 +15,7 @@ import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 const _host = '10.0.2.2';
 
@@ -61,6 +62,8 @@ void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   setUpAll(() async {
+    // 第一次開 App 會跳使用教學，測試時先當作已經看過。
+    SharedPreferences.setMockInitialValues({'tutorialSeen_v1': true});
     await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
     await FirebaseAuth.instance.useAuthEmulator(_host, 9099);
     appFirestore.settings = const Settings(persistenceEnabled: false);

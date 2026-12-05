@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_theme.dart';
+import 'tutorial.dart';
 
 /// 品牌素材（logo、字標）與吉祥物「花拉」的圖片路徑，集中在這裡方便替換。
 class HualaAssets {
@@ -152,11 +153,11 @@ class _MascotFaceState extends State<MascotFace>
       animation: _controller,
       builder: (context, child) {
         final t = Curves.easeInOut.transform(_controller.value);
-        // 開心：跳一跳；難過：慢慢晃；平常：輕輕浮動。
+        // 開心：跳一跳；難過：慢慢晃；平常：站著不動（要動就用 MascotWalker）。
         final dy = switch (mood) {
           MascotMood.happy => -10 * t,
           MascotMood.sad => 3 * t,
-          MascotMood.idle => -4 * t,
+          MascotMood.idle => 0.0,
         };
         final angle = mood == MascotMood.sad
             ? 0.03 * math.sin(t * math.pi * 2)
@@ -240,10 +241,38 @@ class HualaBrandHeader extends StatelessWidget {
                     color: colors.muted,
                   ),
                 ),
+                const SizedBox(height: 10),
+                GestureDetector(
+                  onTap: () => showTutorial(context),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: colors.cyanBg,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Text(
+                      '使用教學',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        color: colors.auxiliary,
+                      ),
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
-          const MascotFace.idle(size: 130),
+          GestureDetector(
+            onTap: () => showTutorial(context),
+            child: const Tooltip(
+              message: '點我看使用教學',
+              child: MascotFace.idle(size: 130),
+            ),
+          ),
         ],
       ),
     );

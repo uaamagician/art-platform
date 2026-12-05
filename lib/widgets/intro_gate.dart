@@ -3,8 +3,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_theme.dart';
 import 'mascot.dart';
+import 'tutorial.dart';
 
-/// 開啟 App 時的進場動畫：logo 彈出、「畫啦！」「huala」字標浮現、花拉從左走到右，
+/// 開啟 App 時的進場動畫：logo 彈出、「畫啦！」「huala」字標浮現、花拉從右走到左（牠面朝左邊），
 /// 結束後淡出，露出主頁。
 ///
 /// 為了不卡：
@@ -51,6 +52,10 @@ class _IntroGateState extends State<IntroGate>
         setState(() {
           _show = false;
           _childReady = true;
+        });
+        // 第一次開 App：開場動畫結束後帶使用者逛一圈。
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) maybeShowFirstRunTutorial(context);
         });
       }
     });
@@ -170,7 +175,7 @@ class _Overlay extends StatelessWidget {
             left: 0,
             // 只移動位置，不重新排版；花拉本身（GIF）當成不變的子元件。
             child: Transform.translate(
-              offset: Offset(-70 + (size.width + 140) * walk, 0),
+              offset: Offset(size.width + 20 - (size.width + 140) * walk, 0),
               child: Opacity(
                 opacity: (_seg(0.0, 0.1, Curves.easeOut) * out).clamp(0.0, 1.0),
                 child: const MascotLoading(size: 92),
