@@ -14,6 +14,7 @@ import '../services/auth_service.dart';
 import '../services/group_service.dart';
 import '../theme/app_theme.dart';
 import 'user_avatar.dart';
+import 'mascot.dart';
 
 /// 群組的共享白板（茶繪）。程式在 lib/paint/，可以用 lib/dev/paint_playground.dart 單獨測試。
 ///
@@ -329,11 +330,11 @@ class _WhiteboardViewState extends State<WhiteboardView> {
           child: _error != null
               ? _centerText('白板讀取失敗。\n資料庫規則（firestore.rules）可能還沒更新到 Firebase。')
               : !_boardsLoaded
-                  ? const Center(child: CircularProgressIndicator())
+                  ? const MascotLoading()
                   : _boardList.isEmpty
                       ? _empty()
                       : doc == null
-                          ? const Center(child: CircularProgressIndicator())
+                          ? const MascotLoading()
                           : PaintStudio(
                               key: ValueKey(_boardId),
                               doc: doc,

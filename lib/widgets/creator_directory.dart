@@ -6,6 +6,7 @@ import '../services/profile_service.dart';
 import '../theme/app_theme.dart';
 import 'follow_button.dart';
 import 'user_avatar.dart';
+import 'mascot.dart';
 
 /// 創作者名錄: creators ranked by how many works they have published.
 class CreatorDirectory extends StatefulWidget {
@@ -48,7 +49,7 @@ class _CreatorDirectoryState extends State<CreatorDirectory> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('讀取失敗，請確認網路連線'),
+            const MascotNotice.sad('讀取失敗，請確認網路連線'),
             const SizedBox(height: 12),
             ElevatedButton(
               onPressed: () {
@@ -63,7 +64,7 @@ class _CreatorDirectoryState extends State<CreatorDirectory> {
     }
     final creators = _creators;
     if (creators == null) {
-      return const Center(child: CircularProgressIndicator());
+      return const MascotLoading();
     }
 
     return RefreshIndicator(

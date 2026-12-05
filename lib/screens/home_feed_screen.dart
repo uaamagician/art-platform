@@ -12,6 +12,7 @@ import '../theme/app_theme.dart';
 import '../widgets/notification_bell_button.dart';
 import '../widgets/post_feed_list.dart';
 import '../widgets/seal_logo.dart';
+import '../widgets/mascot.dart';
 
 enum FeedMode { following, recommended }
 
@@ -170,6 +171,7 @@ class HomeFeedScreenState extends State<HomeFeedScreen> {
     if (_loading) return const FeedSkeleton();
     if (_error != null && _posts == null) {
       return _MessageView(
+        sad: true,
         text: '讀取失敗，請確認網路連線',
         actionLabel: '重試',
         onAction: refresh,
@@ -206,8 +208,10 @@ class _MessageView extends StatelessWidget {
   final String text;
   final String actionLabel;
   final VoidCallback onAction;
+  final bool sad;
 
   const _MessageView({
+    this.sad = false,
     required this.text,
     required this.actionLabel,
     required this.onAction,
@@ -221,6 +225,8 @@ class _MessageView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            sad ? const MascotFace.sad(size: 120) : const MascotFace.idle(size: 120),
+            const SizedBox(height: 12),
             Text(
               text,
               textAlign: TextAlign.center,

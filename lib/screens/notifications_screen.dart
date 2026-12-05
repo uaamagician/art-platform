@@ -13,6 +13,7 @@ import 'group_room_screen.dart';
 import 'login_screen.dart';
 import 'post_detail_screen.dart';
 import 'user_profile_screen.dart';
+import '../widgets/mascot.dart';
 
 class NotificationsScreen extends StatelessWidget {
   const NotificationsScreen({super.key});
@@ -60,10 +61,10 @@ class NotificationsScreen extends StatelessWidget {
         stream: service.notificationsStream(user.uid),
         builder: (context, snapshot) {
           if (snapshot.hasError) {
-            return const Center(child: Text('通知讀取失敗，請確認網路連線'));
+            return const Center(child: MascotNotice.sad('通知讀取失敗，請確認網路連線'));
           }
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
+            return const MascotLoading();
           }
           final notifications = snapshot.data ?? const [];
           if (notifications.isEmpty) {

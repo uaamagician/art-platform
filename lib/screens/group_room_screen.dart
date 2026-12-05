@@ -7,6 +7,7 @@ import '../theme/app_theme.dart';
 import '../widgets/group_chat_view.dart';
 import '../widgets/group_members_view.dart';
 import '../widgets/whiteboard_view.dart';
+import '../widgets/mascot.dart';
 
 class GroupRoomScreen extends StatefulWidget {
   final String groupId;
@@ -48,13 +49,13 @@ class _GroupRoomScreenState extends State<GroupRoomScreen> {
         if (snapshot.hasError) {
           return Scaffold(
             appBar: AppBar(),
-            body: const Center(child: Text('讀取失敗，請確認網路連線')),
+            body: const Center(child: MascotNotice.sad('讀取失敗，請確認網路連線')),
           );
         }
         if (snapshot.connectionState == ConnectionState.waiting) {
           return Scaffold(
             appBar: AppBar(),
-            body: const Center(child: CircularProgressIndicator()),
+            body: const MascotLoading(),
           );
         }
         if (group == null) {

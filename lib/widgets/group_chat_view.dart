@@ -13,6 +13,7 @@ import '../services/storage_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/time_utils.dart';
 import 'user_avatar.dart';
+import 'mascot.dart';
 
 /// Group chat room (no one-to-one messages by design).
 class GroupChatView extends StatefulWidget {
@@ -138,10 +139,10 @@ class _GroupChatViewState extends State<GroupChatView> {
             stream: _service.messagesStream(widget.group.id),
             builder: (context, snapshot) {
               if (snapshot.hasError) {
-                return const Center(child: Text('讀取失敗，請確認網路連線'));
+                return const Center(child: MascotNotice.sad('讀取失敗，請確認網路連線'));
               }
               if (!snapshot.hasData) {
-                return const Center(child: CircularProgressIndicator());
+                return const MascotLoading();
               }
               final messages = snapshot.data!;
               if (messages.isEmpty) {

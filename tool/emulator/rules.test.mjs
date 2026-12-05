@@ -5,7 +5,7 @@ import {
   assertFails,
 } from '@firebase/rules-unit-testing';
 import {
-  doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, runTransaction,
+  doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, writeBatch, runTransaction,
   increment, serverTimestamp, arrayUnion, arrayRemove, collection, addDoc, Bytes,
 } from 'firebase/firestore';
 import { ref, uploadBytes, getBytes, deleteObject } from 'firebase/storage';
@@ -408,6 +408,54 @@ await check('empty message rejected', () => assertFails(sendMessage(bob(), 'g1',
 await check('1001-char message rejected', () => assertFails(sendMessage(bob(), 'g1', 'bob', 'x'.repeat(1001))));
 await check('member can read messages', () => assertSucceeds(getDoc(doc(bob(), 'groups/g1/messages/anything'))));
 await check('non-member cannot rewrite the preview', () => assertFails(updateDoc(doc(as('erin'), 'groups/g1'), { lastMessage: 'spam' })));
+
+// ---- 私人群組：邀請碼、通行證、群組頭像 ------------------------------------------
+await check('carol creates a private group with an invite code', async () => {
+  const db = carol();
+  await assertSucceeds(setDoc(doc(db, 'groups/gp'), {
+    name: 'Secret', description: '', ownerId: 'carol', memberIds: ['carol'], locked: false, lastMessage: '',
+    isPrivate: true, photoUrl: '', createdAt: serverTimestamp(),
+  }));
+  const b = writeBatch(db);
+  b.set(doc(db, 'groupInvites/ABC234'), { groupId: 'gp', createdAt: serverTimestamp() });
+  b.set(doc(db, 'groups/gp/secrets/invite'), { code: 'ABC234' });
+  await assertSucceeds(b.commit());
+});
+await check('isPrivate must be a boolean', () => assertFails(setDoc(doc(carol(), 'groups/g5'), {
+  name: 'x', description: '', ownerId: 'carol', memberIds: ['carol'], locked: false, isPrivate: 'yes',
+})));
+await check('guest cannot look up an invite', () => assertFails(getDoc(doc(guest(), 'groupInvites/ABC234'))));
+await check('signed-in user can look up an invite by its code', () => assertSucceeds(getDoc(doc(as('erin'), 'groupInvites/ABC234'))));
+await check('invites cannot be listed', () => assertFails(getDocs(collection(as('erin'), 'groupInvites'))));
+await check('stranger cannot create an invite for someone else\'s group', () => assertFails(setDoc(doc(as('frank'), 'groupInvites/XYZ789'), { groupId: 'gp', createdAt: serverTimestamp() })));
+await check('non-member cannot read the secret code', () => assertFails(getDoc(doc(as('erin'), 'groups/gp/secrets/invite'))));
+await check('member can read the secret code', () => assertSucceeds(getDoc(doc(carol(), 'groups/gp/secrets/invite'))));
+await check('non-owner cannot change the secret code', () => assertFails(setDoc(doc(as('erin'), 'groups/gp/secrets/invite'), { code: 'HACKED' })));
+await check('cannot join a private group without a pass', () => assertFails(updateDoc(doc(as('erin'), 'groups/gp'), { memberIds: arrayUnion('erin') })));
+await check('wrong code cannot create a pass', () => assertFails(setDoc(doc(as('erin'), 'groups/gp/joins/erin'), { code: 'ZZZZZZ', createdAt: serverTimestamp() })));
+await check('cannot create a pass for someone else', () => assertFails(setDoc(doc(as('erin'), 'groups/gp/joins/frank'), { code: 'ABC234', createdAt: serverTimestamp() })));
+await check('right code creates a pass', () => assertSucceeds(setDoc(doc(as('erin'), 'groups/gp/joins/erin'), { code: 'ABC234', createdAt: serverTimestamp() })));
+await check('pass for erin does not let frank in', () => assertFails(updateDoc(doc(as('frank'), 'groups/gp'), { memberIds: arrayUnion('frank') })));
+await check('with a pass erin joins the private group', () => assertSucceeds(updateDoc(doc(as('erin'), 'groups/gp'), { memberIds: arrayUnion('erin') })));
+await check('erin deletes her pass after joining', () => assertSucceeds(deleteDoc(doc(as('erin'), 'groups/gp/joins/erin'))));
+await check('owner can set a group avatar', () => assertSucceeds(updateDoc(doc(carol(), 'groups/gp'), { photoUrl: 'https://example.com/a.jpg' })));
+await check('plain member cannot change the avatar', () => assertFails(updateDoc(doc(as('erin'), 'groups/gp'), { photoUrl: 'https://example.com/b.jpg' })));
+await check('plain member cannot make the group public', () => assertFails(updateDoc(doc(as('erin'), 'groups/gp'), { isPrivate: false })));
+await check('owner can regenerate the code', async () => {
+  const db = carol();
+  const b = writeBatch(db);
+  b.delete(doc(db, 'groupInvites/ABC234'));
+  b.set(doc(db, 'groupInvites/NEW567'), { groupId: 'gp', createdAt: serverTimestamp() });
+  b.set(doc(db, 'groups/gp/secrets/invite'), { code: 'NEW567' });
+  await assertSucceeds(b.commit());
+});
+await testEnv.withSecurityRulesDisabled(async (ctx) => {
+  await setDoc(doc(ctx.firestore(), 'groups/ga'), {
+    name: 'Admins', description: '', ownerId: 'carol', memberIds: ['carol', 'bob'], adminIds: ['bob'], locked: false, lastMessage: '',
+  });
+});
+await check('admin can change the avatar', () => assertSucceeds(updateDoc(doc(bob(), 'groups/ga'), { photoUrl: 'https://example.com/c.jpg' })));
+await check('admin cannot make the group private', () => assertFails(updateDoc(doc(bob(), 'groups/ga'), { isPrivate: true })));
 const pts = (n) => Bytes.fromUint8Array(new Uint8Array(n * 6));
 const stroke = (uid, extra = {}) => ({
   type: 'stroke', userId: uid, layerId: 'base', clientTs: 1, brush: { tip: 'builtin:round' },

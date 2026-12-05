@@ -7,9 +7,10 @@ import '../services/group_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/time_utils.dart';
 import '../widgets/auth_guard.dart';
-import '../widgets/prompt_dialogs.dart';
+import '../widgets/group_extras.dart';
 import '../widgets/segment_tabs.dart';
 import 'group_room_screen.dart';
+import '../widgets/mascot.dart';
 
 class GroupScreen extends StatelessWidget {
   const GroupScreen({super.key});
@@ -86,22 +87,44 @@ class _GroupHomeState extends State<_GroupHome> {
   }
 
   Future<void> _create() async {
-    final input = await showCreateGroupDialog(context);
+    final input = await showCreateGroupSheet(context);
     if (input == null || input.name.isEmpty || !mounted) return;
-    final groupName = input.name;
-    final groupDescription = input.description;
 
     try {
       final id = await _service.create(
         user: widget.user,
-        name: groupName,
-        description: groupDescription,
+        name: input.name,
+        description: input.description,
+        isPrivate: input.isPrivate,
+        photo: input.photo,
+        photoType: input.photoType,
       );
       if (mounted) _open(id);
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(const SnackBar(content: Text('建立失敗，請稍後再試')));
+      }
+    }
+  }
+
+  /// 用邀請碼加入（公開、私人群組都可以）。
+  Future<void> _joinByCode() async {
+    final code = await showJoinByCodeDialog(context);
+    if (code == null || code.isEmpty || !mounted) return;
+    try {
+      final id = await _service.joinByCode(code, widget.user.uid);
+      if (mounted) _open(id);
+    } on GroupCodeNotFound {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('找不到這組邀請碼，請確認有沒有輸入錯')));
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('加入失敗，請稍後再試')),
+        );
       }
     }
   }
@@ -123,7 +146,14 @@ class _GroupHomeState extends State<_GroupHome> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('群組'),
-        actions: [TextButton(onPressed: _create, child: const Text('建立'))],
+        actions: [
+          IconButton(
+            tooltip: '用邀請碼加入',
+            onPressed: _joinByCode,
+            icon: const Icon(Icons.vpn_key_outlined),
+          ),
+          TextButton(onPressed: _create, child: const Text('建立')),
+        ],
       ),
       body: Column(
         children: [
@@ -150,9 +180,9 @@ class _GroupHomeState extends State<_GroupHome> {
     return StreamBuilder<List<Group>>(
       stream: _service.myGroupsStream(widget.user.uid),
       builder: (context, snapshot) {
-        if (snapshot.hasError) return const Center(child: Text('讀取失敗，請確認網路連線'));
+        if (snapshot.hasError) return const Center(child: MascotNotice.sad('讀取失敗，請確認網路連線'));
         if (!snapshot.hasData) {
-          return const Center(child: CircularProgressIndicator());
+          return const MascotLoading();
         }
         final groups = snapshot.data!;
         if (groups.isEmpty) {
@@ -162,13 +192,14 @@ class _GroupHomeState extends State<_GroupHome> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    '還沒有加入任何群組',
-                    style: TextStyle(color: context.appColors.muted),
-                  ),
+                  const MascotNotice('還沒有加入任何群組'),
                   const SizedBox(height: 16),
                   ElevatedButton(onPressed: _create, child: const Text('建立群組')),
                   const SizedBox(height: 8),
+                  TextButton(
+                    onPressed: _joinByCode,
+                    child: const Text('我有邀請碼'),
+                  ),
                   TextButton(
                     onPressed: () => setState(() {
                       _tab = 1;
@@ -200,7 +231,7 @@ class _GroupHomeState extends State<_GroupHome> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text('讀取失敗，請確認網路連線'),
+                const MascotNotice.sad('讀取失敗，請確認網路連線'),
                 const SizedBox(height: 12),
                 ElevatedButton(
                   onPressed: () => setState(() {
@@ -213,7 +244,7 @@ class _GroupHomeState extends State<_GroupHome> {
           );
         }
         if (!snapshot.hasData) {
-          return const Center(child: CircularProgressIndicator());
+          return const MascotLoading();
         }
         final groups = snapshot.data!;
         return RefreshIndicator(
@@ -230,12 +261,7 @@ class _GroupHomeState extends State<_GroupHome> {
                   physics: const AlwaysScrollableScrollPhysics(),
                   children: [
                     SizedBox(height: 120),
-                    Center(
-                      child: Text(
-                        '目前沒有可加入的群組',
-                        style: TextStyle(color: context.appColors.muted),
-                      ),
-                    ),
+                    const Center(child: MascotNotice('目前沒有可加入的群組')),
                   ],
                 )
               : ListView(
@@ -281,24 +307,10 @@ class _GroupHomeState extends State<_GroupHome> {
           padding: const EdgeInsets.all(14),
           child: Row(
             children: [
-              Container(
-                width: 52,
-                height: 52,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color:
-                      context.appColors.tileTints[g.name.hashCode.abs() %
-                          context.appColors.tileTints.length],
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Text(
-                  g.name.isNotEmpty ? g.name.characters.first : '群',
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w900,
-                    color: context.appColors.ink,
-                  ),
-                ),
+              GroupAvatar(
+                name: g.name,
+                photoUrl: g.photoUrl,
+                isPrivate: g.isPrivate,
               ),
               const SizedBox(width: 14),
               Expanded(

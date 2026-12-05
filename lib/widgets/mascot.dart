@@ -1,0 +1,251 @@
+import 'dart:math' as math;
+
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../theme/app_theme.dart';
+
+/// 品牌素材（logo、字標）與吉祥物「花拉」的圖片路徑，集中在這裡方便替換。
+class HualaAssets {
+  static const logo = 'assets/brand/huala_logo.png';
+  static const wordmarkZh = 'assets/brand/huala_zh.svg'; // 畫啦！
+  static const wordmarkEn = 'assets/brand/huala_text.svg'; // huala
+  static const walk = 'assets/mascot/walk.gif';
+  static const idle = 'assets/mascot/idle.png';
+  static const happy = [
+    'assets/mascot/happy_1.png',
+    'assets/mascot/happy_2.png',
+    'assets/mascot/happy_3.png',
+  ];
+  static const sad = [
+    'assets/mascot/sad_1.png',
+    'assets/mascot/sad_2.png',
+    'assets/mascot/sad_3.png',
+    'assets/mascot/sad_4.png',
+  ];
+}
+
+/// 變色龍 logo（方形小圖示用）。
+class HualaLogo extends StatelessWidget {
+  final double size;
+
+  const HualaLogo({super.key, this.size = 32});
+
+  @override
+  Widget build(BuildContext context) {
+    return Image.asset(
+      HualaAssets.logo,
+      width: size,
+      height: size * 359 / 381,
+      fit: BoxFit.contain,
+      filterQuality: FilterQuality.medium,
+    );
+  }
+}
+
+/// 字標：中文「畫啦！」或英文「huala」。
+class HualaWordmark extends StatelessWidget {
+  final double height;
+  final bool chinese;
+
+  const HualaWordmark({super.key, this.height = 40, this.chinese = true});
+
+  @override
+  Widget build(BuildContext context) {
+    return SvgPicture.asset(
+      chinese ? HualaAssets.wordmarkZh : HualaAssets.wordmarkEn,
+      height: height,
+    );
+  }
+}
+
+/// 讀取中：花拉原地走路。整頁等待用，不要放在按鈕裡（按鈕裡請用小圈圈）。
+class MascotLoading extends StatelessWidget {
+  final double size;
+  final String? label;
+
+  const MascotLoading({super.key, this.size = 96, this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Image.asset(
+            HualaAssets.walk,
+            height: size,
+            fit: BoxFit.contain,
+            gaplessPlayback: true,
+          ),
+          if (label != null) ...[
+            const SizedBox(height: 6),
+            Text(
+              label!,
+              style: TextStyle(color: context.appColors.muted, fontSize: 13),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// 花拉的表情圖，會輕輕上下晃動。開心用在成功、升級；難過用在失敗；
+/// 平常（idle）用在「還沒有東西」的空狀態。
+class MascotFace extends StatefulWidget {
+  final MascotMood mood;
+  final double size;
+
+  /// 指定第幾張；不指定就依 [seed] 挑一張。
+  final int? variant;
+  final int seed;
+
+  const MascotFace.happy({
+    super.key,
+    this.size = 120,
+    this.variant,
+    this.seed = 0,
+  }) : mood = MascotMood.happy;
+
+  const MascotFace.sad({
+    super.key,
+    this.size = 120,
+    this.variant,
+    this.seed = 0,
+  }) : mood = MascotMood.sad;
+
+  const MascotFace.idle({super.key, this.size = 120})
+    : mood = MascotMood.idle,
+      variant = 0,
+      seed = 0;
+
+  @override
+  State<MascotFace> createState() => _MascotFaceState();
+}
+
+enum MascotMood { happy, sad, idle }
+
+class _MascotFaceState extends State<MascotFace>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1400),
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final mood = widget.mood;
+    final list = switch (mood) {
+      MascotMood.happy => HualaAssets.happy,
+      MascotMood.sad => HualaAssets.sad,
+      MascotMood.idle => const [HualaAssets.idle],
+    };
+    final index = (widget.variant ?? widget.seed) % list.length;
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, child) {
+        final t = Curves.easeInOut.transform(_controller.value);
+        // 開心：跳一跳；難過：慢慢晃；平常：輕輕浮動。
+        final dy = switch (mood) {
+          MascotMood.happy => -10 * t,
+          MascotMood.sad => 3 * t,
+          MascotMood.idle => -4 * t,
+        };
+        final angle = mood == MascotMood.sad
+            ? 0.03 * math.sin(t * math.pi * 2)
+            : 0.0;
+        return Transform.translate(
+          offset: Offset(0, dy),
+          child: Transform.rotate(angle: angle, child: child),
+        );
+      },
+      child: Image.asset(
+        list[index],
+        height: widget.size,
+        fit: BoxFit.contain,
+        filterQuality: FilterQuality.medium,
+      ),
+    );
+  }
+}
+
+/// 空狀態／失敗狀態的通用提示：花拉＋一句話。
+class MascotNotice extends StatelessWidget {
+  final String text;
+  final bool sad;
+  final double size;
+
+  const MascotNotice(this.text, {super.key, this.sad = false, this.size = 110});
+
+  const MascotNotice.sad(this.text, {super.key, this.size = 110}) : sad = true;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        sad
+            ? MascotFace.sad(size: size, seed: text.length)
+            : MascotFace.idle(size: size),
+        const SizedBox(height: 10),
+        Text(
+          text,
+          textAlign: TextAlign.center,
+          style: TextStyle(color: context.appColors.muted, height: 1.5),
+        ),
+      ],
+    );
+  }
+}
+
+/// 品牌區塊：變色龍 logo、「畫啦！」「huala」字標，旁邊站著花拉。放在設定、關於這類頁面最上面。
+class HualaBrandHeader extends StatelessWidget {
+  const HualaBrandHeader({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    return Container(
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.fromLTRB(20, 18, 12, 14),
+      decoration: BoxDecoration(
+        color: colors.card,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: colors.line),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const HualaLogo(size: 52),
+                const SizedBox(height: 12),
+                const HualaWordmark(height: 34),
+                const SizedBox(height: 6),
+                const HualaWordmark(height: 14, chinese: false),
+                const SizedBox(height: 8),
+                Text(
+                  '藝術投稿平台',
+                  style: TextStyle(
+                    fontSize: 12,
+                    letterSpacing: 3,
+                    color: colors.muted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const MascotFace.idle(size: 130),
+        ],
+      ),
+    );
+  }
+}

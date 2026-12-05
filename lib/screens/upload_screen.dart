@@ -15,6 +15,8 @@ import '../theme/app_theme.dart';
 import '../utils/tag_utils.dart';
 import '../utils/time_utils.dart';
 import '../widgets/auth_guard.dart';
+import '../widgets/mascot_dialogs.dart';
+import '../widgets/publish_overlay.dart';
 
 class _PickedImage {
   final String name;
@@ -99,6 +101,7 @@ class _UploadScreenState extends State<UploadScreen> {
 
   bool _submitting = false;
   double _progress = 0;
+  bool _success = false;
   String _status = '';
 
   int get _tagCount => _presetTags.length + _customTags.length;
@@ -464,10 +467,22 @@ class _UploadScreenState extends State<UploadScreen> {
       );
 
       if (!mounted) return;
-      Navigator.of(context).pop(true);
+      // 先讓花拉開心一下，再回到上一頁；回去之後如果升級了就跳升級動畫。
+      setState(() => _success = true);
+      await Future<void>.delayed(const Duration(milliseconds: 1100));
+      if (!mounted) return;
+      final navigator = Navigator.of(context, rootNavigator: true);
+      navigator.pop(true);
+      LevelUpWatcher.checkCurrentUser(navigator.context);
     } catch (e) {
       await Future.wait(uploadedPaths.map(storage.deleteQuietly));
-      if (mounted) _showMessage('發布失敗，請確認網路後再試一次');
+      if (mounted) {
+        await showSadDialog(
+          context,
+          title: '發布失敗',
+          message: '請確認網路後再試一次',
+        );
+      }
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
@@ -493,7 +508,12 @@ class _UploadScreenState extends State<UploadScreen> {
               )
             : null,
       ),
-      body: AbsorbPointer(
+      body: PublishOverlay(
+        active: _submitting || _success,
+        success: _success,
+        status: _status,
+        progress: _progress,
+        child: AbsorbPointer(
         absorbing: _submitting,
         child: ListView(
           padding: const EdgeInsets.all(16),
@@ -541,6 +561,7 @@ class _UploadScreenState extends State<UploadScreen> {
             const SizedBox(height: 32),
           ],
         ),
+      ),
       ),
     );
   }

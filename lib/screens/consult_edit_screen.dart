@@ -12,6 +12,7 @@ import '../services/auth_service.dart';
 import '../services/consult_service.dart';
 import '../services/storage_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/mascot.dart';
 
 class ConsultEditScreen extends StatefulWidget {
   final Consult consult;
@@ -198,7 +199,7 @@ class _ConsultEditScreenState extends State<ConsultEditScreen> {
               ),
             )
           : _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const MascotLoading()
           : AbsorbPointer(
               absorbing: _sending,
               child: PaintStudio(

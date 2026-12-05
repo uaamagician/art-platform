@@ -1,8 +1,10 @@
 import 'dart:math';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_theme.dart';
+import 'motion.dart';
 
 /// Floating pill navigation bar with the raised home button sitting in a notch.
 /// Order: 探索、群組、主頁、發布、個人. Home keeps its teal highlight on every tab.
@@ -36,22 +38,61 @@ class AppBottomNav extends StatelessWidget {
                 left: 0,
                 right: 0,
                 height: _barHeight,
-                child: CustomPaint(painter: _BarPainter(colors)),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    boxShadow: [
+                      BoxShadow(
+                        color: hualaTeal.withValues(alpha: 0.16),
+                        blurRadius: 18,
+                        offset: const Offset(0, 6),
+                      ),
+                    ],
+                  ),
+                  child: CustomPaint(painter: _BarPainter(colors)),
+                ),
               ),
               Positioned(
                 top: _overhang,
                 left: 8,
                 right: 8,
                 height: _barHeight,
-                child: Row(
-                  children: [
-                    for (var i = 0; i < labels.length; i++)
-                      Expanded(
-                        child: i == homeIndex
-                            ? _homeLabel(colors)
-                            : _item(i, colors),
-                      ),
-                  ],
+                child: LayoutBuilder(
+                  builder: (context, box) {
+                    final slot = box.maxWidth / labels.length;
+                    return Stack(
+                      children: [
+                        // 選中的項目底下有一顆會滑過去的底色，主頁被選中時淡出（主頁有自己的圓鈕）。
+                        AnimatedPositioned(
+                          duration: const Duration(milliseconds: 380),
+                          curve: Curves.easeOutCubic,
+                          left: slot * selected + 6,
+                          width: slot - 12,
+                          top: 9,
+                          bottom: 9,
+                          child: AnimatedOpacity(
+                            duration: const Duration(milliseconds: 220),
+                            opacity: selected == homeIndex ? 0 : 1,
+                            child: DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: colors.cyanBg,
+                                borderRadius: BorderRadius.circular(22),
+                              ),
+                            ),
+                          ),
+                        ),
+                        Row(
+                          children: [
+                            for (var i = 0; i < labels.length; i++)
+                              Expanded(
+                                child: i == homeIndex
+                                    ? _homeLabel(colors)
+                                    : _item(i, colors),
+                              ),
+                          ],
+                        ),
+                      ],
+                    );
+                  },
                 ),
               ),
               Positioned(
@@ -67,20 +108,50 @@ class AppBottomNav extends StatelessWidget {
     );
   }
 
+  void _tap(int index) {
+    HapticFeedback.selectionClick();
+    onTap(index);
+  }
+
   Widget _item(int index, AppPalette colors) {
-    final color = index == selected ? colors.auxiliary : colors.faint;
+    final active = index == selected;
+    final color = active ? colors.auxiliary : colors.faint;
     return Semantics(
       button: true,
-      selected: index == selected,
-      child: InkResponse(
-        onTap: () => onTap(index),
-        radius: 36,
+      selected: active,
+      child: Pressable(
+        scale: 0.86,
+        onTap: () => _tap(index),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            NavIcon(index: index, color: color),
+            // 選中時圖示輕輕彈高、放大一點。
+            AnimatedSlide(
+              duration: const Duration(milliseconds: 360),
+              curve: Curves.easeOutBack,
+              offset: Offset(0, active ? -0.06 : 0),
+              child: AnimatedScale(
+                duration: const Duration(milliseconds: 360),
+                curve: Curves.easeOutBack,
+                scale: active ? 1.14 : 1,
+                child: TweenAnimationBuilder<Color?>(
+                  duration: const Duration(milliseconds: 240),
+                  tween: ColorTween(end: color),
+                  builder: (context, c, _) =>
+                      NavIcon(index: index, color: c ?? color),
+                ),
+              ),
+            ),
             const SizedBox(height: 4),
-            Text(labels[index], style: TextStyle(fontSize: 11, color: color)),
+            AnimatedDefaultTextStyle(
+              duration: const Duration(milliseconds: 240),
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: active ? FontWeight.w700 : FontWeight.w400,
+                color: color,
+              ),
+              child: Text(labels[index]),
+            ),
           ],
         ),
       ),
@@ -90,11 +161,11 @@ class AppBottomNav extends StatelessWidget {
   Widget _homeLabel(AppPalette colors) {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: () => onTap(homeIndex),
+      onTap: () => _tap(homeIndex),
       child: Align(
         alignment: Alignment.bottomCenter,
         child: Padding(
-          padding: EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.only(bottom: 12),
           child: Text(
             '主頁',
             style: TextStyle(
@@ -109,16 +180,39 @@ class AppBottomNav extends StatelessWidget {
   }
 
   Widget _homeButton(AppPalette colors) {
-    return Material(
-      color: colors.auxiliary,
-      shape: const CircleBorder(),
-      child: InkWell(
-        customBorder: const CircleBorder(),
-        onTap: () => onTap(homeIndex),
-        child: SizedBox(
-          width: _circleSize,
-          height: _circleSize,
-          child: Center(
+    final active = selected == homeIndex;
+    return Pressable(
+      scale: 0.9,
+      onTap: () => _tap(homeIndex),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 320),
+        curve: Curves.easeOutCubic,
+        width: _circleSize,
+        height: _circleSize,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              Color.lerp(colors.auxiliary, Colors.white, 0.16)!,
+              colors.auxiliary,
+            ],
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: colors.auxiliary.withValues(alpha: active ? 0.5 : 0.22),
+              blurRadius: active ? 18 : 8,
+              spreadRadius: active ? 2 : 0,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Center(
+          child: AnimatedScale(
+            duration: const Duration(milliseconds: 360),
+            curve: Curves.easeOutBack,
+            scale: active ? 1.12 : 1,
             child: NavIcon(index: homeIndex, color: colors.onAuxiliary),
           ),
         ),

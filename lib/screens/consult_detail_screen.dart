@@ -15,6 +15,7 @@ import '../widgets/follow_button.dart';
 import '../widgets/user_avatar.dart';
 import 'image_viewer_screen.dart';
 import 'user_profile_screen.dart';
+import '../widgets/mascot.dart';
 
 class ConsultDetailScreen extends StatefulWidget {
   final String consultId;
@@ -187,10 +188,10 @@ class _ConsultDetailScreenState extends State<ConsultDetailScreen> {
             ],
           ),
           body: snapshot.hasError
-              ? const Center(child: Text('讀取失敗，請確認網路連線'))
+              ? const Center(child: MascotNotice.sad('讀取失敗，請確認網路連線'))
               : consult == null
               ? (snapshot.connectionState == ConnectionState.waiting
-                    ? const Center(child: CircularProgressIndicator())
+                    ? const MascotLoading()
                     : const Center(child: Text('這則諮詢已被刪除')))
               : _buildBody(consult, isOwner),
           bottomNavigationBar: consult == null ? null : _composer(),
@@ -316,7 +317,7 @@ class _ConsultDetailScreenState extends State<ConsultDetailScreen> {
                   else if (snapshot.connectionState == ConnectionState.waiting)
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: 24),
-                      child: Center(child: CircularProgressIndicator()),
+                      child: MascotLoading(size: 72),
                     )
                   else if (floors.isEmpty)
                     Padding(

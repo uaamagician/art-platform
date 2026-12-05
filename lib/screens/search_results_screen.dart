@@ -10,6 +10,7 @@ import '../widgets/follow_button.dart';
 import '../widgets/post_grid.dart';
 import '../widgets/user_avatar.dart';
 import 'user_profile_screen.dart';
+import '../widgets/mascot.dart';
 
 class SearchResultsScreen extends StatefulWidget {
   final String query;
@@ -82,7 +83,7 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('讀取失敗，請確認網路連線'),
+            const MascotNotice.sad('讀取失敗，請確認網路連線'),
             const SizedBox(height: 12),
             ElevatedButton(
               onPressed: () {
@@ -96,7 +97,7 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
       );
     }
     final posts = _posts;
-    if (posts == null) return const Center(child: CircularProgressIndicator());
+    if (posts == null) return const MascotLoading();
 
     return RefreshIndicator(
       color: context.appColors.vermilion,
