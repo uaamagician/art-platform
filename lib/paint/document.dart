@@ -93,8 +93,31 @@ enum ToolMode {
 class PaintTools extends ChangeNotifier {
   ToolMode mode = ToolMode.brush;
 
-  /// 對稱尺規：畫一邊，另一邊自動畫出來（以畫布中線左右對稱）。
+  /// 對稱尺規：畫一邊，另一邊自動畫出來。
   bool symmetry = false;
+
+  /// 對稱軸通過的點（畫布座標，null = 畫布正中間）和方向（弧度，π/2 = 垂直線、0 = 水平線）。
+  /// 可以在畫布上拖曳圓點移動、拖曳小圓圈旋轉。
+  Offset? symmetryCenter;
+  double symmetryAngle = math.pi / 2;
+
+  void setSymmetryAxis({Offset? center, double? angle}) {
+    if (center != null) symmetryCenter = center;
+    if (angle != null) symmetryAngle = angle;
+    notifyListeners();
+  }
+
+  void resetSymmetryAxis({double angle = math.pi / 2}) {
+    symmetryCenter = null;
+    symmetryAngle = angle;
+    notifyListeners();
+  }
+
+  /// 切回畫筆（不是橡皮擦）。
+  void useBrush() => selectBrush(_lastDrawBrush);
+
+  /// 切到橡皮擦。
+  void useEraser() => selectBrush(_lastEraser);
 
   /// 油漆桶：顏色容許差異、範圍往外擴幾像素、要不要參照所有圖層。
   double bucketTolerance = 0.1;
@@ -664,8 +687,38 @@ class PaintDocument extends ChangeNotifier {
     return built;
   }
 
+  /// 依筆的大小挑筆尖圖：筆很小時用先縮好的小張筆尖。
+  /// 一次把 128 像素的筆尖縮成 10 像素，邊緣會一閃一閃像顆粒；先用高品質縮小就會平滑。
+  /// 只看筆的大小決定，所以每支手機挑到的一樣。
+  ui.Image? _tipFor(String id, double size) {
+    final base = _textureOrNull(id);
+    if (base == null) return null;
+    final longest = math.max(base.width, base.height);
+    var target = longest;
+    while (target ~/ 2 >= size * 2 && target > 8) {
+      target ~/= 2;
+    }
+    if (target == longest) return base;
+    final key = '$id@$target';
+    final hit = _textures[key];
+    if (hit != null) return hit;
+    final w = math.max(1, (base.width * target / longest).round());
+    final h = math.max(1, (base.height * target / longest).round());
+    final recorder = ui.PictureRecorder();
+    Canvas(recorder).drawImageRect(
+      base,
+      Rect.fromLTWH(0, 0, base.width.toDouble(), base.height.toDouble()),
+      Rect.fromLTWH(0, 0, w.toDouble(), h.toDouble()),
+      Paint()..filterQuality = FilterQuality.high,
+    );
+    final pic = recorder.endRecording();
+    final img = pic.toImageSync(w, h);
+    pic.dispose();
+    return _textures[key] = img;
+  }
+
   StrokeRenderable? _renderable(StrokeOp meta, DabList dabs) {
-    final tip = _textureOrNull(meta.brush.tip);
+    final tip = _tipFor(meta.brush.tip, meta.size);
     if (tip == null) return null;
     ui.Image? grain;
     if (meta.brush.grain != null) {
@@ -946,7 +999,20 @@ class PaintDocument extends ChangeNotifier {
 
   int get _now => DateTime.now().millisecondsSinceEpoch;
 
-  PaintPoint _mirror(PaintPoint p) => PaintPoint(width - p.x, p.y, p.p);
+  // 這一筆的對稱軸（開始畫的時候決定，畫到一半移動尺規也不會影響這一筆）。
+  Offset _mirrorC = Offset.zero;
+  Offset _mirrorD = const Offset(0, 1);
+
+  /// 把點對稱到軸的另一邊。
+  PaintPoint _mirror(PaintPoint p) {
+    final vx = p.x - _mirrorC.dx, vy = p.y - _mirrorC.dy;
+    final dot = vx * _mirrorD.dx + vy * _mirrorD.dy;
+    return PaintPoint(
+      _mirrorC.dx + 2 * dot * _mirrorD.dx - vx,
+      _mirrorC.dy + 2 * dot * _mirrorD.dy - vy,
+      p.p,
+    );
+  }
 
   /// 開始一筆。這層不能畫時回傳 false。
   bool beginStroke(PaintPoint first, PaintTools tools) {
@@ -968,10 +1034,17 @@ class PaintDocument extends ChangeNotifier {
           clip: selection,
         );
     final params = tools.brush.params;
+    _mirrorC = tools.symmetryCenter ?? Offset(width / 2, height / 2);
+    _mirrorD = Offset(math.cos(tools.symmetryAngle), math.sin(tools.symmetryAngle));
     _local = [
       _Active(meta(params))..gen.add(first),
       if (tools.symmetry)
-        _Active(meta(params.copyWith(angle: -params.angle)))..gen.add(_mirror(first)),
+        _Active(meta(params.copyWith(
+          // 筆尖角度也要對稱：跟著筆畫方向轉的筆反過來，固定角度的筆以軸為鏡子。
+          angle: params.followDirection
+              ? -params.angle
+              : 2 * tools.symmetryAngle * 180 / math.pi - params.angle,
+        )))..gen.add(_mirror(first)),
     ];
     onActivity?.call();
     _notify();

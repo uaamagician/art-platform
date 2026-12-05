@@ -216,8 +216,8 @@ class StrokeSmoother {
       _p = p;
       return _out(force: true);
     }
-    // 修正越強，線越跟不上筆。最強也保留 40% 跟上，畫快的時候才不會覺得延遲。
-    final k = 1 - streamline.clamp(0.0, 1.0) * 0.6;
+    // 修正越強，線越跟不上筆。最強也保留 30% 跟上，畫快的時候才不會覺得延遲。
+    final k = 1 - streamline.clamp(0.0, 1.0) * 0.7;
     _x = _x! + (x - _x!) * k;
     _y = _y! + (y - _y!) * k;
     _p = _p! + (p - _p!) * math.max(k, 0.35);

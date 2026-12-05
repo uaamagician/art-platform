@@ -164,6 +164,10 @@ class _PaintCanvasState extends State<PaintCanvas> {
   // 套索、漸層
   int? _toolPointer;
   Offset _moveLast = Offset.zero;
+
+  // 拖曳對稱尺規：true = 移動、false = 旋轉。
+  int? _axisPointer;
+  bool _axisMoving = true;
   final _overlay = ToolOverlay();
   bool _bucketBusy = false;
 
@@ -186,6 +190,14 @@ class _PaintCanvasState extends State<PaintCanvas> {
       return;
     }
     if (_isPen(kind)) _stylusSeen = true;
+
+    // 按到對稱尺規的把手：拖曳移動或旋轉尺規，不畫畫。
+    final handle = _axisHandleAt(e.localPosition);
+    if (handle != null && _drawPointer == null && _toolPointer == null) {
+      _axisPointer = e.pointer;
+      _axisMoving = handle;
+      return;
+    }
     _pointers[e.pointer] = _Pointer(kind, e.localPosition, e.timeStamp);
 
     if (widget.tools.eyedropper) {
@@ -231,7 +243,11 @@ class _PaintCanvasState extends State<PaintCanvas> {
   void _startDrawing(PointerDownEvent e) {
     _tempEraser = e.kind == PointerDeviceKind.invertedStylus && !widget.tools.erasing;
     if (_tempEraser) widget.tools.toggleEraser();
-    _smoother = StrokeSmoother(streamline: widget.tools.streamline, minDistance: 0.6 / widget.view.scale.clamp(0.2, 4));
+    // 小於 2 個螢幕像素的移動不收：手指、滑鼠的位置是一格一格跳的，全部收進來線會一顫一顫。
+    _smoother = StrokeSmoother(
+      streamline: widget.tools.streamline,
+      minDistance: 2.0 / widget.view.scale.clamp(0.2, 4),
+    );
     _simulator = _isPen(e.kind) ? null : PressureSimulator();
     final pts = _smoother!.add(
       widget.view.toDoc(e.localPosition).dx,
@@ -264,6 +280,10 @@ class _PaintCanvasState extends State<PaintCanvas> {
   }
 
   void _onMove(PointerMoveEvent e) {
+    if (e.pointer == _axisPointer) {
+      _dragAxis(e.localPosition);
+      return;
+    }
     if (e.pointer == _panPointer) {
       final v = widget.view;
       v.set(v.scale, v.rotation, v.translation + (e.localPosition - _panLast));
@@ -293,6 +313,10 @@ class _PaintCanvasState extends State<PaintCanvas> {
   }
 
   void _onUp(PointerEvent e) {
+    if (e.pointer == _axisPointer) {
+      _axisPointer = null;
+      return;
+    }
     if (e.pointer == _panPointer) {
       _panPointer = null;
       return;
@@ -332,6 +356,47 @@ class _PaintCanvasState extends State<PaintCanvas> {
     _lastPoint = null;
     if (_tempEraser) widget.tools.toggleEraser();
     _tempEraser = false;
+  }
+
+  // ---- 對稱尺規的把手 ----
+
+  /// 尺規中心（畫布座標）。
+  Offset get _axisCenter =>
+      widget.tools.symmetryCenter ?? Offset(doc.width / 2, doc.height / 2);
+
+  /// 旋轉把手在中心沿著軸方向 90 個螢幕像素的地方。
+  Offset get _axisKnob {
+    final a = widget.tools.symmetryAngle;
+    final len = 90 / widget.view.scale;
+    return _axisCenter + Offset(math.cos(a), math.sin(a)) * -len;
+  }
+
+  /// 按到哪個把手：true = 中心（移動）、false = 旋轉把手、null = 都沒按到。
+  bool? _axisHandleAt(Offset screen) {
+    if (!widget.tools.symmetry) return null;
+    final v = widget.view;
+    if ((v.toScreen(_axisCenter) - screen).distance < 28) return true;
+    if ((v.toScreen(_axisKnob) - screen).distance < 28) return false;
+    return null;
+  }
+
+  void _dragAxis(Offset screen) {
+    final d = widget.view.toDoc(screen);
+    final tools = widget.tools;
+    if (_axisMoving) {
+      tools.setSymmetryAxis(
+        center: Offset(d.dx.clamp(0, doc.width.toDouble()), d.dy.clamp(0, doc.height.toDouble())),
+      );
+    } else {
+      final v = _axisCenter - d;
+      if (v.distance < 4) return;
+      var a = math.atan2(v.dy, v.dx);
+      // 接近 15 度的倍數時吸附（垂直、水平、45 度最常用）。
+      const step = math.pi / 12;
+      final snapped = (a / step).roundToDouble() * step;
+      if ((a - snapped).abs() < 0.07) a = snapped;
+      tools.setSymmetryAxis(angle: a);
+    }
   }
 
   // ---- 套索、漸層、油漆桶 ----
@@ -727,13 +792,34 @@ class _OverlayPainter extends CustomPainter {
     }
     // 對稱尺規的中線
     if (tools.symmetry) {
-      final x = doc.width / 2;
+      final c = tools.symmetryCenter ?? Offset(doc.width / 2, doc.height / 2);
+      final dir = Offset(math.cos(tools.symmetryAngle), math.sin(tools.symmetryAngle));
+      final far = (doc.width + doc.height).toDouble();
+      const purple = Color(0xFF7C4DFF);
+      canvas.save();
+      canvas.clipRect(doc.rect);
       canvas.drawLine(
-        Offset(x, 0),
-        Offset(x, doc.height.toDouble()),
+        c - dir * far,
+        c + dir * far,
         Paint()
           ..strokeWidth = 1.5 / scale
           ..color = const Color(0xAA7C4DFF),
+      );
+      canvas.restore();
+      // 中心把手（拖曳移動）
+      canvas.drawCircle(c, 11 / scale, Paint()..color = const Color(0xFFFFFFFF));
+      canvas.drawCircle(c, 8 / scale, Paint()..color = purple);
+      // 旋轉把手（拖曳旋轉）
+      final knob = c - dir * (90 / scale);
+      canvas.drawLine(c, knob, Paint()..strokeWidth = 2 / scale..color = purple);
+      canvas.drawCircle(knob, 9 / scale, Paint()..color = const Color(0xFFFFFFFF));
+      canvas.drawCircle(
+        knob,
+        9 / scale,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.5 / scale
+          ..color = purple,
       );
     }
     canvas.restore();

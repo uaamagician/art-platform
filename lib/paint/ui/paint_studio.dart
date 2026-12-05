@@ -9,6 +9,7 @@ import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../theme/app_theme.dart';
 import '../document.dart';
@@ -89,6 +90,7 @@ class _PaintStudioState extends State<PaintStudio> {
   void initState() {
     super.initState();
     tools.addListener(_onTools);
+    _loadTips();
     if (_perf) {
       _perfText.value = 'PAINT_PERF on';
       SchedulerBinding.instance.addTimingsCallback(_onTimings);
@@ -258,8 +260,9 @@ class _PaintStudioState extends State<PaintStudio> {
                 else if (!doc.layersLoaded || !doc.opsLoaded)
                   const Center(child: CircularProgressIndicator()),
                 Positioned(left: 6, top: 12, bottom: 12, child: _sideSliders()),
-                Positioned(top: 10, left: 64, right: 12, child: _status()),
-                Positioned(left: 64, right: 12, bottom: 12, child: _bottomBar()),
+                Positioned(right: 6, top: 12, bottom: 12, child: _toolPalette()),
+                Positioned(top: 10, left: 64, right: 76, child: _status()),
+                Positioned(left: 64, right: 76, bottom: 12, child: _bottomBar()),
                 if (_perf)
                   Positioned(
                     right: 8,
@@ -283,14 +286,46 @@ class _PaintStudioState extends State<PaintStudio> {
     );
   }
 
+  // ---- 提示 ----
+  // 操作說明（tip）按 ✕ 之後永遠不再出現（記在這支手機上）；
+  // 狀態提醒（不能畫、圖層隱藏中）按 ✕ 只在這次打開時隱藏。
+  static const _prefsKey = 'paint_dismissed_tips';
+  static final Set<String> _dismissedTips = {};
+  static bool _tipsLoaded = false;
+  final Set<String> _dismissedNow = {};
+
+  Future<void> _loadTips() async {
+    if (_tipsLoaded) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      _dismissedTips.addAll(prefs.getStringList(_prefsKey) ?? const []);
+    } catch (_) {
+      // 讀不到就照常顯示。
+    }
+    _tipsLoaded = true;
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _dismiss(String key, {required bool forever}) async {
+    setState(() => forever ? _dismissedTips.add(key) : _dismissedNow.add(key));
+    if (!forever) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setStringList(_prefsKey, _dismissedTips.toList());
+    } catch (_) {}
+  }
+
   Widget _status() {
     final chips = <Widget>[];
+    void add(String key, IconData icon, String text, {bool tip = true}) {
+      if (_dismissedTips.contains(key) || _dismissedNow.contains(key)) return;
+      chips.add(_Chip(icon: icon, text: text, onClose: () => _dismiss(key, forever: tip)));
+    }
+
     if (!doc.canDraw) {
-      chips.add(_Chip(icon: Icons.lock_outline, text: widget.readOnlyReason ?? '白板鎖定中，現在不能畫'));
+      add('readonly', Icons.lock_outline, widget.readOnlyReason ?? '白板鎖定中，現在不能畫', tip: false);
     }
-    if (tools.eyedropper) {
-      chips.add(const _Chip(icon: Icons.colorize, text: '點畫布吸取顏色'));
-    }
+    if (tools.eyedropper) add('eyedropper', Icons.colorize, '點畫布吸取顏色');
     final hint = switch (tools.mode) {
       ToolMode.lasso => '圈出範圍；點一下取消選取',
       ToolMode.lassoFill => '圈起來的地方填滿顏色',
@@ -301,18 +336,14 @@ class _PaintStudioState extends State<PaintStudio> {
       ToolMode.liquify => '在圖上拖曳推動、膨脹或收縮；左邊滑桿是範圍大小',
       ToolMode.brush => null,
     };
-    if (hint != null && !tools.eyedropper) {
-      chips.add(_Chip(icon: _modeIcon(tools.mode), text: hint));
-    }
-    if (tools.symmetry) chips.add(const _Chip(icon: Icons.flip, text: '對稱尺規'));
-    if (widget.view.flipped) chips.add(const _Chip(icon: Icons.swap_horiz, text: '畫面左右翻轉中'));
+    if (hint != null && !tools.eyedropper) add('mode:${tools.mode.key}', _modeIcon(tools.mode), hint);
+    if (tools.symmetry) add('symmetry', Icons.flip, '對稱尺規：拖曳紫色圓點移動，拖曳小圓圈旋轉');
+    if (widget.view.flipped) add('flipped', Icons.swap_horiz, '畫面左右翻轉中', tip: false);
     final layer = doc.currentLayer;
     if (layer != null && !layer.visible) {
-      chips.add(const _Chip(icon: Icons.visibility_off_outlined, text: '目前圖層隱藏中'));
+      add('hidden:${layer.id}', Icons.visibility_off_outlined, '目前圖層隱藏中', tip: false);
     }
-    return IgnorePointer(
-      child: Wrap(alignment: WrapAlignment.end, spacing: 6, runSpacing: 6, children: chips),
-    );
+    return Wrap(alignment: WrapAlignment.end, spacing: 6, runSpacing: 6, children: chips);
   }
 
   Widget _toolbar() => LayoutBuilder(
@@ -433,6 +464,28 @@ class _PaintStudioState extends State<PaintStudio> {
         ),
       ]));
     }
+    if (tools.symmetry) {
+      final deg = ((tools.symmetryAngle * 180 / math.pi) % 180 + 180) % 180;
+      rows.add(_Bar(children: [
+        Icon(Icons.flip, size: 18, color: context.appColors.primary),
+        const SizedBox(width: 6),
+        Text('對稱 ${deg.round()}°', style: const TextStyle(fontSize: 12)),
+        const Spacer(),
+        TextButton(
+          onPressed: () => tools.resetSymmetryAxis(),
+          child: const Text('垂直置中'),
+        ),
+        TextButton(
+          onPressed: () => tools.resetSymmetryAxis(angle: 0),
+          child: const Text('水平置中'),
+        ),
+        IconButton(
+          tooltip: '關閉對稱尺規',
+          onPressed: () => tools.setSymmetry(false),
+          icon: const Icon(Icons.close, size: 18),
+        ),
+      ]));
+    }
     if (doc.selection != null) {
       rows.add(_Bar(children: [
         Expanded(
@@ -474,31 +527,89 @@ class _PaintStudioState extends State<PaintStudio> {
     );
   }
 
-  Widget _toolMenu(bool narrow) {
-    final m = tools.mode;
-    return PopupMenuButton<ToolMode>(
-      tooltip: '選取、填色工具',
-      color: context.appColors.card,
-      onSelected: tools.setMode,
-      itemBuilder: (context) => [
-        for (final t in ToolMode.values.where((t) => t != ToolMode.brush))
-          PopupMenuItem(
-            value: t,
-            child: Row(
-              children: [
-                Icon(_modeIcon(t), size: 20, color: t == m ? context.appColors.primary : null),
-                const SizedBox(width: 12),
-                Text(t.label),
-              ],
-            ),
-          ),
-      ],
-      child: Padding(
-        padding: EdgeInsets.all(narrow ? 6 : 8),
-        child: Icon(
-          m == ToolMode.brush ? Icons.gesture : _modeIcon(m),
-          color: m == ToolMode.brush ? null : context.appColors.primary,
+  PopupMenuItem<String> _menuItem(String value, IconData icon, String text) => PopupMenuItem(
+        value: value,
+        child: Row(
+          children: [
+            Icon(icon, size: 20, color: context.appColors.sub),
+            const SizedBox(width: 12),
+            Text(text),
+          ],
         ),
+      );
+
+  /// 右邊的工具列：每個工具一個圖示＋名稱，選中的會亮起來。
+  Widget _toolPalette() {
+    final m = tools.mode;
+    final drawing = m == ToolMode.brush && !tools.eyedropper;
+    final items = <Widget>[
+      _ToolButton(
+        icon: Icons.brush_outlined,
+        label: '筆刷',
+        selected: drawing && !tools.erasing,
+        onTap: tools.useBrush,
+      ),
+      _ToolButton(
+        icon: Icons.auto_fix_normal_outlined,
+        label: '橡皮擦',
+        selected: drawing && tools.erasing,
+        onTap: tools.useEraser,
+      ),
+      _ToolButton(
+        icon: Icons.colorize_outlined,
+        label: '吸管',
+        selected: tools.eyedropper,
+        onTap: () => tools.setEyedropper(!tools.eyedropper),
+      ),
+      const _PaletteDivider(),
+      for (final t in const [
+        ToolMode.lasso,
+        ToolMode.lassoFill,
+        ToolMode.lassoErase,
+        ToolMode.gradient,
+        ToolMode.bucket,
+        ToolMode.move,
+        ToolMode.liquify,
+      ])
+        _ToolButton(
+          icon: _modeIcon(t),
+          label: switch (t) {
+            ToolMode.lasso => '選取',
+            ToolMode.lassoFill => '套索填色',
+            ToolMode.lassoErase => '套索擦除',
+            ToolMode.gradient => '漸層',
+            ToolMode.bucket => '油漆桶',
+            ToolMode.move => '移動',
+            ToolMode.liquify => '液化',
+            ToolMode.brush => '筆刷',
+          },
+          selected: m == t && !tools.eyedropper,
+          onTap: () => tools.setMode(t),
+        ),
+      const _PaletteDivider(),
+      _ToolButton(
+        icon: Icons.flip,
+        label: '對稱',
+        selected: tools.symmetry,
+        onTap: () => tools.setSymmetry(!tools.symmetry),
+      ),
+      _ToolButton(
+        icon: Icons.swap_horiz,
+        label: '翻轉畫面',
+        selected: widget.view.flipped,
+        onTap: () => setState(widget.view.toggleFlip),
+      ),
+    ];
+    return Container(
+      width: 62,
+      decoration: BoxDecoration(
+        color: context.appColors.panel.withValues(alpha: 0.92),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: context.appColors.line),
+      ),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Column(children: items),
       ),
     );
   }
@@ -600,22 +711,6 @@ class _PaintStudioState extends State<PaintStudio> {
                   ),
                 ),
               ),
-            IconButton(
-              tooltip: '橡皮擦',
-              isSelected: tools.erasing && tools.mode == ToolMode.brush,
-              selectedIcon: Icon(Icons.auto_fix_normal, color: context.appColors.primary),
-              onPressed: tools.toggleEraser,
-              icon: const Icon(Icons.auto_fix_normal_outlined),
-            ),
-            _toolMenu(narrow),
-            if (!narrow)
-              IconButton(
-                tooltip: '吸管',
-                isSelected: tools.eyedropper,
-                selectedIcon: Icon(Icons.colorize, color: context.appColors.primary),
-                onPressed: () => tools.setEyedropper(!tools.eyedropper),
-                icon: const Icon(Icons.colorize_outlined),
-              ),
             // 左邊是畫畫工具，右邊是圖層、顏色、儲存。
             const Spacer(),
             IconButton(
@@ -642,12 +737,6 @@ class _PaintStudioState extends State<PaintStudio> {
               color: context.appColors.card,
               onSelected: (v) {
                 switch (v) {
-                  case 'eyedropper':
-                    tools.setEyedropper(true);
-                  case 'symmetry':
-                    tools.setSymmetry(!tools.symmetry);
-                  case 'flip':
-                    widget.view.toggleFlip();
                   case 'filter':
                     _filters();
                   case 'import':
@@ -671,31 +760,21 @@ class _PaintStudioState extends State<PaintStudio> {
                 }
               },
               itemBuilder: (context) => [
-                if (narrow) const PopupMenuItem(value: 'eyedropper', child: Text('吸管')),
-                CheckedPopupMenuItem(
-                  value: 'symmetry',
-                  checked: tools.symmetry,
-                  child: const Text('對稱尺規'),
-                ),
-                CheckedPopupMenuItem(
-                  value: 'flip',
-                  checked: widget.view.flipped,
-                  child: const Text('左右翻轉畫面'),
-                ),
+                _menuItem('filter', Icons.auto_fix_high_outlined, '濾鏡（目前圖層）'),
+                if (doc.canDraw) _menuItem('image', Icons.add_photo_alternate_outlined, '匯入圖片'),
+                _menuItem('import', Icons.file_download_outlined, '匯入筆刷'),
                 const PopupMenuDivider(),
-                const PopupMenuItem(value: 'filter', child: Text('濾鏡（目前圖層）')),
-                if (doc.canDraw) const PopupMenuItem(value: 'image', child: Text('匯入圖片')),
-                const PopupMenuItem(value: 'import', child: Text('匯入筆刷')),
                 if (widget.onPostToGroup != null)
-                  const PopupMenuItem(value: 'post', child: Text('發布到群組（原畫質）')),
-                const PopupMenuItem(value: 'fit', child: Text('畫布置中')),
+                  _menuItem('post', Icons.forum_outlined, '發布到群組（原畫質）'),
+                if (widget.onPublish != null) _menuItem('publish', Icons.publish_outlined, '發布為作品'),
+                const PopupMenuDivider(),
+                _menuItem('fit', Icons.fit_screen_outlined, '畫布置中'),
                 if (widget.onToggleFullscreen != null)
-                  PopupMenuItem(
-                    value: 'fullscreen',
-                    child: Text(widget.fullscreen ? '離開全螢幕' : '全螢幕'),
+                  _menuItem(
+                    'fullscreen',
+                    widget.fullscreen ? Icons.fullscreen_exit : Icons.fullscreen,
+                    widget.fullscreen ? '離開全螢幕' : '全螢幕',
                   ),
-                if (widget.onPublish != null)
-                  const PopupMenuItem(value: 'publish', child: Text('發布為作品')),
               ],
             ),
           ],
@@ -838,6 +917,67 @@ class _RepeatButtonState extends State<_RepeatButton> {
   }
 }
 
+/// 右邊工具列的一個按鈕：圖示＋小字。
+class _ToolButton extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _ToolButton({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final color = selected ? context.appColors.primary : context.appColors.text;
+    return Tooltip(
+      message: label,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          width: 54,
+          padding: const EdgeInsets.symmetric(vertical: 3),
+          decoration: BoxDecoration(
+            color: selected ? context.appColors.cyanBg : null,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 20, color: color),
+              const SizedBox(height: 1),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.fade,
+                softWrap: false,
+                style: TextStyle(fontSize: 10, color: color, fontWeight: selected ? FontWeight.w700 : null),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PaletteDivider extends StatelessWidget {
+  const _PaletteDivider();
+
+  @override
+  Widget build(BuildContext context) => Container(
+        width: 34,
+        height: 1,
+        margin: const EdgeInsets.symmetric(vertical: 3),
+        color: context.appColors.line,
+      );
+}
+
 /// 下方浮動列的外框。
 class _Bar extends StatelessWidget {
   final List<Widget> children;
@@ -865,13 +1005,14 @@ class _Bar extends StatelessWidget {
 class _Chip extends StatelessWidget {
   final IconData icon;
   final String text;
+  final VoidCallback onClose;
 
-  const _Chip({required this.icon, required this.text});
+  const _Chip({required this.icon, required this.text, required this.onClose});
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      padding: const EdgeInsets.fromLTRB(10, 2, 2, 2),
       decoration: BoxDecoration(
         color: context.appColors.panel.withValues(alpha: 0.9),
         borderRadius: BorderRadius.circular(20),
@@ -882,7 +1023,16 @@ class _Chip extends StatelessWidget {
         children: [
           Icon(icon, size: 14, color: context.appColors.primary),
           const SizedBox(width: 6),
-          Text(text, style: const TextStyle(fontSize: 12)),
+          Flexible(child: Text(text, style: const TextStyle(fontSize: 12))),
+          // 關閉這個提示
+          InkWell(
+            onTap: onClose,
+            customBorder: const CircleBorder(),
+            child: Padding(
+              padding: const EdgeInsets.all(6),
+              child: Icon(Icons.close, size: 14, color: context.appColors.sub),
+            ),
+          ),
         ],
       ),
     );

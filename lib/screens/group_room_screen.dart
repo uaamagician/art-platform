@@ -6,7 +6,6 @@ import '../services/group_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/group_chat_view.dart';
 import '../widgets/group_members_view.dart';
-import '../widgets/segment_tabs.dart';
 import '../widgets/whiteboard_view.dart';
 
 class GroupRoomScreen extends StatefulWidget {
@@ -87,17 +86,31 @@ class _GroupRoomScreenState extends State<GroupRoomScreen> {
                 ),
               ],
             ),
+            // 聊天、白板、成員改成右上角的三個圖示，下面整塊都留給內容（白板可以畫比較大）。
+            actions: [
+              for (final (i, icon, selectedIcon, label) in const [
+                (0, Icons.chat_bubble_outline, Icons.chat_bubble, '聊天'),
+                (1, Icons.draw_outlined, Icons.draw, '白板'),
+                (2, Icons.group_outlined, Icons.group, '成員'),
+              ])
+                Padding(
+                  padding: const EdgeInsets.only(right: 4),
+                  child: IconButton(
+                    tooltip: label,
+                    isSelected: _tab == i,
+                    onPressed: () => setState(() => _tab = i),
+                    style: IconButton.styleFrom(
+                      backgroundColor: _tab == i ? context.appColors.cyanBg : null,
+                    ),
+                    icon: Icon(icon),
+                    selectedIcon: Icon(selectedIcon, color: context.appColors.primary),
+                  ),
+                ),
+              const SizedBox(width: 8),
+            ],
           ),
           body: Column(
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                child: SegmentTabs(
-                  labels: const ['聊天', '白板', '成員'],
-                  selected: _tab,
-                  onChanged: (i) => setState(() => _tab = i),
-                ),
-              ),
               Expanded(
                 child: IndexedStack(
                   index: _tab,

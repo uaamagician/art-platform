@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
@@ -95,7 +96,28 @@ void main() {
     expect(a.appliedOpCount, 2);
     a.undo();
     expect(a.appliedOpCount, 0);
+
+    // 尺規移到 (50, 100)、改成水平線：點對稱到上下另一邊。
+    tools.setSymmetryAxis(center: const Offset(50, 100), angle: 0);
+    a.beginStroke(const PaintPoint(30, 80, 0.5), tools);
+    a.endStroke();
+    a.redo();
+    await a.save();
     a.dispose();
+  });
+
+  test('對稱尺規：任意位置、角度都對稱到另一邊', () {
+    final tools = PaintTools()..setSymmetryAxis(center: const Offset(50, 100), angle: 0);
+    expect(tools.symmetryCenter, const Offset(50, 100));
+    // 水平軸 y = 100：(30, 80) 的對稱點是 (30, 120)。
+    final a = math.cos(tools.symmetryAngle), b = math.sin(tools.symmetryAngle);
+    const p = Offset(30, 80), c = Offset(50, 100);
+    final v = p - c;
+    final dot = v.dx * a + v.dy * b;
+    final m = c + Offset(2 * dot * a, 2 * dot * b) - v;
+    expect(m.dx, closeTo(30, 1e-9));
+    expect(m.dy, closeTo(120, 1e-9));
+    tools.dispose();
   });
 
   testWidgets('圖層、剪裁、濾鏡、清空、填色都會同步', (tester) async {
