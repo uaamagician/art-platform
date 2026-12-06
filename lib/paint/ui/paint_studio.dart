@@ -235,9 +235,13 @@ class _PaintStudioState extends State<PaintStudio> {
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: Listenable.merge([doc, tools]),
-      builder: (context, _) => Column(
+      // 平板（寬）：工具排在上面工具列；手機（窄）：工具排在畫布下面的格子。
+      builder: (context, _) => LayoutBuilder(
+        builder: (context, size) {
+          final wide = size.maxWidth >= 700;
+          return Column(
         children: [
-          _toolbar(),
+          _toolbar(wide),
           Expanded(
             child: Stack(
               children: [
@@ -260,9 +264,8 @@ class _PaintStudioState extends State<PaintStudio> {
                 else if (!doc.layersLoaded || !doc.opsLoaded)
                   const Center(child: CircularProgressIndicator()),
                 Positioned(left: 6, top: 12, bottom: 12, child: _sideSliders()),
-                Positioned(right: 6, top: 12, bottom: 12, child: _toolPalette()),
-                Positioned(top: 10, left: 64, right: 76, child: _status()),
-                Positioned(left: 64, right: 76, bottom: 12, child: _bottomBar()),
+                Positioned(top: 10, left: 64, right: 8, child: _status()),
+                Positioned(left: 64, right: 8, bottom: 12, child: _bottomBar()),
                 if (_perf)
                   Positioned(
                     right: 8,
@@ -281,7 +284,10 @@ class _PaintStudioState extends State<PaintStudio> {
               ],
             ),
           ),
+          if (!wide) _toolGrid(),
         ],
+      );
+        },
       ),
     );
   }
@@ -346,9 +352,9 @@ class _PaintStudioState extends State<PaintStudio> {
     return Wrap(alignment: WrapAlignment.end, spacing: 6, runSpacing: 6, children: chips);
   }
 
-  Widget _toolbar() => LayoutBuilder(
+  Widget _toolbar(bool wide) => LayoutBuilder(
         key: _toolbarKey,
-        builder: (context, c) => _toolbarRow(c.maxWidth < 520),
+        builder: (context, c) => _toolbarRow(c.maxWidth < 520, wide),
       );
 
   static IconData _modeIcon(ToolMode m) => switch (m) {
@@ -538,79 +544,91 @@ class _PaintStudioState extends State<PaintStudio> {
         ),
       );
 
-  /// 右邊的工具列：每個工具一個圖示＋名稱，選中的會亮起來。
-  Widget _toolPalette() {
+  /// 全部工具（圖示、名稱、是否選中、按下去做什麼），手機和平板共用。
+  List<_ToolItem> _toolItems() {
     final m = tools.mode;
     final drawing = m == ToolMode.brush && !tools.eyedropper;
-    final items = <Widget>[
-      _ToolButton(
-        icon: Icons.brush_outlined,
-        label: '筆刷',
-        selected: drawing && !tools.erasing,
-        onTap: tools.useBrush,
-      ),
-      _ToolButton(
-        icon: Icons.auto_fix_normal_outlined,
-        label: '橡皮擦',
-        selected: drawing && tools.erasing,
-        onTap: tools.useEraser,
-      ),
-      _ToolButton(
-        icon: Icons.colorize_outlined,
-        label: '吸管',
-        selected: tools.eyedropper,
-        onTap: () => tools.setEyedropper(!tools.eyedropper),
-      ),
-      const _PaletteDivider(),
-      for (final t in const [
-        ToolMode.lasso,
-        ToolMode.lassoFill,
-        ToolMode.lassoErase,
-        ToolMode.gradient,
-        ToolMode.bucket,
-        ToolMode.move,
-        ToolMode.liquify,
-      ])
-        _ToolButton(
-          icon: _modeIcon(t),
-          label: switch (t) {
-            ToolMode.lasso => '選取',
-            ToolMode.lassoFill => '套索填色',
-            ToolMode.lassoErase => '套索擦除',
-            ToolMode.gradient => '漸層',
-            ToolMode.bucket => '油漆桶',
-            ToolMode.move => '移動',
-            ToolMode.liquify => '液化',
-            ToolMode.brush => '筆刷',
-          },
-          selected: m == t && !tools.eyedropper,
-          onTap: () => tools.setMode(t),
-        ),
-      const _PaletteDivider(),
-      _ToolButton(
-        icon: Icons.flip,
-        label: '對稱',
-        selected: tools.symmetry,
-        onTap: () => tools.setSymmetry(!tools.symmetry),
-      ),
-      _ToolButton(
-        icon: Icons.swap_horiz,
-        label: '翻轉畫面',
-        selected: widget.view.flipped,
-        onTap: () => setState(widget.view.toggleFlip),
-      ),
+    _ToolItem mode(ToolMode t, String label) =>
+        _ToolItem(_modeIcon(t), label, m == t && !tools.eyedropper, () => tools.setMode(t));
+    return [
+      _ToolItem(Icons.brush_outlined, '筆刷', drawing && !tools.erasing, tools.useBrush),
+      _ToolItem(Icons.auto_fix_normal_outlined, '橡皮擦', drawing && tools.erasing, tools.useEraser),
+      _ToolItem(Icons.colorize_outlined, '吸管', tools.eyedropper,
+          () => tools.setEyedropper(!tools.eyedropper)),
+      mode(ToolMode.lasso, '選取'),
+      mode(ToolMode.lassoFill, '套索填色'),
+      mode(ToolMode.lassoErase, '套索清除'),
+      mode(ToolMode.gradient, '漸層'),
+      mode(ToolMode.bucket, '油漆桶'),
+      mode(ToolMode.move, '移動'),
+      mode(ToolMode.liquify, '液化'),
+      _ToolItem(Icons.flip, '對稱', tools.symmetry, () => tools.setSymmetry(!tools.symmetry)),
+      _ToolItem(Icons.swap_horiz, '翻轉畫面', widget.view.flipped,
+          () => setState(widget.view.toggleFlip)),
     ];
+  }
+
+  /// 平板：上面工具列裡的一排工具（筆刷靠近右邊的圖層）。
+  Widget _toolStrip() {
+    final items = _toolItems().reversed.toList();
     return Container(
-      width: 62,
+      // 不設固定高度：中文字型比較高，讓它照內容長。
+      margin: const EdgeInsets.symmetric(horizontal: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 4),
       decoration: BoxDecoration(
-        color: context.appColors.panel.withValues(alpha: 0.92),
-        borderRadius: BorderRadius.circular(18),
+        color: context.appColors.fill,
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(color: context.appColors.line),
       ),
       child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Column(children: items),
+        scrollDirection: Axis.horizontal,
+        reverse: true,
+        child: Row(
+          children: [
+            for (final t in items)
+              _ToolButton(icon: t.icon, label: t.label, selected: t.selected, onTap: t.onTap, width: 50),
+          ],
+        ),
       ),
+    );
+  }
+
+  /// 手機：畫布下面四個一排的工具格子。
+  Widget _toolGrid() {
+    final items = _toolItems();
+    final rows = <Widget>[];
+    for (var i = 0; i < items.length; i += 4) {
+      if (i > 0) {
+        rows.add(Divider(height: 1, thickness: 1, indent: 24, endIndent: 24, color: context.appColors.line));
+      }
+      rows.add(Row(
+        children: [
+          for (final t in items.skip(i).take(4))
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
+                child: _ToolButton(
+                  icon: t.icon,
+                  label: t.label,
+                  selected: t.selected,
+                  onTap: t.onTap,
+                  width: double.infinity,
+                  iconSize: 22,
+                  fontSize: 11,
+                ),
+              ),
+            ),
+        ],
+      ));
+    }
+    return Container(
+      decoration: BoxDecoration(
+        color: context.appColors.panel,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+        border: Border(top: BorderSide(color: context.appColors.line)),
+      ),
+      padding: EdgeInsets.fromLTRB(8, 6, 8, 6 + MediaQuery.paddingOf(context).bottom),
+      child: Column(mainAxisSize: MainAxisSize.min, children: rows),
     );
   }
 
@@ -644,7 +662,7 @@ class _PaintStudioState extends State<PaintStudio> {
     );
   }
 
-  Widget _toolbarRow(bool narrow) {
+  Widget _toolbarRow(bool narrow, bool wide) {
     final c = tools.color;
     return Container(
       height: 52,
@@ -711,8 +729,13 @@ class _PaintStudioState extends State<PaintStudio> {
                   ),
                 ),
               ),
-            // 左邊是畫畫工具，右邊是圖層、顏色、儲存。
-            const Spacer(),
+            // 左邊是復原／筆刷，中間（平板）是工具，右邊是圖層、顏色、儲存。
+            // 放不下時工具那一排可以左右滑。
+            Expanded(
+              child: wide
+                  ? Align(alignment: Alignment.centerRight, child: _toolStrip())
+                  : const SizedBox.shrink(),
+            ),
             IconButton(
               tooltip: '圖層',
               onPressed: _layers,
@@ -917,18 +940,24 @@ class _RepeatButtonState extends State<_RepeatButton> {
   }
 }
 
-/// 右邊工具列的一個按鈕：圖示＋小字。
+/// 工具按鈕：圖示＋小字。
 class _ToolButton extends StatelessWidget {
   final IconData icon;
   final String label;
   final bool selected;
   final VoidCallback onTap;
+  final double width;
+  final double iconSize;
+  final double fontSize;
 
   const _ToolButton({
     required this.icon,
     required this.label,
     required this.selected,
     required this.onTap,
+    this.width = 54,
+    this.iconSize = 20,
+    this.fontSize = 10,
   });
 
   @override
@@ -940,8 +969,8 @@ class _ToolButton extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(12),
         child: Container(
-          width: 54,
-          padding: const EdgeInsets.symmetric(vertical: 3),
+          width: width,
+          padding: const EdgeInsets.symmetric(vertical: 2),
           decoration: BoxDecoration(
             color: selected ? context.appColors.cyanBg : null,
             borderRadius: BorderRadius.circular(12),
@@ -949,14 +978,14 @@ class _ToolButton extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 20, color: color),
+              Icon(icon, size: iconSize, color: color),
               const SizedBox(height: 1),
               Text(
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.fade,
                 softWrap: false,
-                style: TextStyle(fontSize: 10, color: color, fontWeight: selected ? FontWeight.w700 : null),
+                style: TextStyle(fontSize: fontSize, height: 1.2, color: color, fontWeight: selected ? FontWeight.w700 : null),
               ),
             ],
           ),
@@ -966,16 +995,12 @@ class _ToolButton extends StatelessWidget {
   }
 }
 
-class _PaletteDivider extends StatelessWidget {
-  const _PaletteDivider();
-
-  @override
-  Widget build(BuildContext context) => Container(
-        width: 34,
-        height: 1,
-        margin: const EdgeInsets.symmetric(vertical: 3),
-        color: context.appColors.line,
-      );
+class _ToolItem {
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  const _ToolItem(this.icon, this.label, this.selected, this.onTap);
 }
 
 /// 下方浮動列的外框。
