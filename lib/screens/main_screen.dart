@@ -103,24 +103,44 @@ class _MainScreenState extends State<MainScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // 導覽列放在內容上面（Stack），只有導覽列本體會佔掉下方空間；
+    // 主頁圓鈕凸出去的那一塊是透明的，後面的內容看得到、點得到。
+    final safeBottom = MediaQuery.paddingOf(context).bottom;
+    final barSpace = AppBottomNav.barHeight + (safeBottom < 8 ? 8 : safeBottom);
     return Scaffold(
-      body: PageView(
-        controller: _pageController,
-        onPageChanged: (page) {
-          setState(() {
-            _page = page;
-          });
-          if (page == _profilePage) {
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (mounted && _page == _profilePage) {
-                _profileBodyKey.currentState?.refresh();
-              }
-            });
-          }
-        },
-        children: _pages,
+      body: Stack(
+        children: [
+          Positioned.fill(
+            bottom: barSpace,
+            child: MediaQuery.removePadding(
+              context: context,
+              removeBottom: true,
+              child: PageView(
+                controller: _pageController,
+                onPageChanged: (page) {
+                  setState(() {
+                    _page = page;
+                  });
+                  if (page == _profilePage) {
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      if (mounted && _page == _profilePage) {
+                        _profileBodyKey.currentState?.refresh();
+                      }
+                    });
+                  }
+                },
+                children: _pages,
+              ),
+            ),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: AppBottomNav(selected: _navIndex, onTap: _onNavTap),
+          ),
+        ],
       ),
-      bottomNavigationBar: AppBottomNav(selected: _navIndex, onTap: _onNavTap),
     );
   }
 }

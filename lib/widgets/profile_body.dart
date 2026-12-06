@@ -20,7 +20,9 @@ import 'prompt_dialogs.dart';
 import 'segment_tabs.dart';
 import '../screens/image_viewer_screen.dart';
 import '../services/avatar_service.dart';
+
 import 'package:image_picker/image_picker.dart' show ImageSource;
+
 import 'user_avatar.dart';
 import 'mascot.dart';
 import 'mascot_dialogs.dart';
@@ -235,48 +237,61 @@ class ProfileBodyState extends State<ProfileBody> {
   }
 
   Widget _buildHeader(LevelInfo level) {
-    final colors = context.appColors;
     final bio = _bio;
     // 版面（類似常見的個人頁）：封面滿版，頭像壓在左下，右邊是三個數字；
-    // 下面依序是名字（和追蹤鈕）、等級條、自我介紹。左右各留 20 的邊。
+    // 下面依序是名字（和追蹤鈕）、等級條、自我介紹。左右各留邊。
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _buildCover(),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  _name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 21,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-              if (!_isMe) FollowButton(targetUid: widget.uid),
-            ],
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 18),
+            child: _buildIdentity(level, bio),
           ),
-          const SizedBox(height: 8),
-          SizedBox(width: 190, child: _buildLevelRow(level)),
-          const SizedBox(height: 12),
-          if (_isMe)
-            _buildMyBio()
-          else if (bio.isNotEmpty)
-            Text(bio, style: TextStyle(color: colors.sub, height: 1.5)),
-          if (_isMe && AuthService().currentUser?.email != null) ...[
-            const SizedBox(height: 4),
-            Text(
-              AuthService().currentUser!.email!,
-              style: TextStyle(color: colors.faint, fontSize: 12),
-            ),
-          ],
         ],
       ),
+    );
+  }
+
+  /// 名字、等級、自我介紹：和頭像對齊，左右各多留一些邊。
+  Widget _buildIdentity(LevelInfo level, String bio) {
+    final colors = context.appColors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                _name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 21,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+            if (!_isMe) FollowButton(targetUid: widget.uid),
+          ],
+        ),
+        const SizedBox(height: 8),
+        SizedBox(width: 190, child: _buildLevelRow(level)),
+        const SizedBox(height: 12),
+        if (_isMe)
+          _buildMyBio()
+        else if (bio.isNotEmpty)
+          Text(bio, style: TextStyle(color: colors.sub, height: 1.5)),
+        if (_isMe && AuthService().currentUser?.email != null) ...[
+          const SizedBox(height: 4),
+          Text(
+            AuthService().currentUser!.email!,
+            style: TextStyle(color: colors.faint, fontSize: 12),
+          ),
+        ],
+      ],
     );
   }
 
@@ -320,9 +335,7 @@ class ProfileBodyState extends State<ProfileBody> {
   void _viewAvatar() {
     if (_photo.isEmpty) return;
     Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => ImageViewerScreen(imageUrls: [_photo]),
-      ),
+      MaterialPageRoute(builder: (_) => ImageViewerScreen(imageUrls: [_photo])),
     );
   }
 
@@ -370,9 +383,7 @@ class ProfileBodyState extends State<ProfileBody> {
       messenger.showSnackBar(const SnackBar(content: Text('已更新大頭貼')));
       await _refresh();
     } catch (_) {
-      messenger.showSnackBar(
-        const SnackBar(content: Text('大頭貼更新失敗，請稍後再試')),
-      );
+      messenger.showSnackBar(const SnackBar(content: Text('大頭貼更新失敗，請稍後再試')));
     }
   }
 
@@ -553,11 +564,8 @@ class ProfileBodyState extends State<ProfileBody> {
     );
 
     // 不加外框，三個數字中間只用細細的分隔線。
-    Widget divider() => Container(
-      width: 1,
-      height: 26,
-      color: context.appColors.line,
-    );
+    Widget divider() =>
+        Container(width: 1, height: 26, color: context.appColors.line);
     return Padding(
       padding: EdgeInsets.zero,
       child: Row(

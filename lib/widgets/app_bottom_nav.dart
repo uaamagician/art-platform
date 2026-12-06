@@ -20,6 +20,9 @@ class AppBottomNav extends StatefulWidget {
   static final slotKeys = List<GlobalKey>.generate(5, (_) => GlobalKey());
 
   static const _barHeight = 68.0;
+
+  /// 導覽列本體的高度（不含主頁圓鈕凸出去的部分），給外面算內容要留多少空間。
+  static const barHeight = _barHeight;
   static const _circleSize = 58.0;
   static const _overhang = 34.0; // 只有主頁圓鈕凸出到導覽列上方
 
