@@ -51,6 +51,7 @@ dependencies:
   archive: ^4.7.1
 
   material_ui: any
+  flutter_svg: ^2.5.1
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -78,6 +79,9 @@ flutter:
   assets:
     - assets/images/explore_cover.png
     - assets/images/explore_styles/
+    - assets/brand/
+    - assets/mascot/
+    - assets/mascot/walk/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

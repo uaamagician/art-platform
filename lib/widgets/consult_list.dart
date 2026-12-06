@@ -11,6 +11,7 @@ import '../theme/app_theme.dart';
 import '../utils/time_utils.dart';
 import 'auth_guard.dart';
 import 'user_avatar.dart';
+import 'mascot.dart';
 
 /// The 改圖諮詢 area: posts where the author invites others to reply with edited drafts.
 class ConsultList extends StatefulWidget {
@@ -130,7 +131,7 @@ class _ConsultListState extends State<ConsultList> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('讀取失敗，請確認網路連線'),
+            const MascotNotice.sad('讀取失敗，請確認網路連線'),
             const SizedBox(height: 12),
             ElevatedButton(
               onPressed: () {
@@ -144,7 +145,7 @@ class _ConsultListState extends State<ConsultList> {
       );
     }
     final items = _items;
-    if (items == null) return const Center(child: CircularProgressIndicator());
+    if (items == null) return const MascotLoading();
 
     return RefreshIndicator(
       color: context.appColors.vermilion,

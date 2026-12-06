@@ -3,6 +3,7 @@ import 'package:firebase_core/firebase_core.dart';
 
 import 'firebase_options.dart';
 import 'screens/main_screen.dart';
+import 'widgets/intro_gate.dart';
 import 'services/content_filter_service.dart';
 import 'services/id_set_store.dart';
 import 'services/session_service.dart';
@@ -32,7 +33,7 @@ class MyApp extends StatelessWidget {
         theme: buildAppTheme(Brightness.light),
         darkTheme: buildAppTheme(Brightness.dark),
         themeMode: themeController.themeMode,
-        home: const MainScreen(),
+        home: const IntroGate(child: MainScreen()),
       ),
     );
   }

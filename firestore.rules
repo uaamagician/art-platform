@@ -400,7 +400,10 @@ service cloud.firestore {
         && !(request.auth.uid in resource.data.memberIds)
         && request.resource.data.memberIds.hasAll(resource.data.memberIds)
         && request.resource.data.memberIds.size() == resource.data.memberIds.size() + 1
-        && request.auth.uid in request.resource.data.memberIds;
+        && request.auth.uid in request.resource.data.memberIds
+        // 私人群組：要先通過 joins/{uid} 的邀請碼檢查（見 groups/{groupId}/joins）。
+        && (!resource.data.get('isPrivate', false)
+          || exists(/databases/$(database)/documents/groups/$(resource.id)/joins/$(request.auth.uid)));
     }
 
     function leavingSelf() {
@@ -409,6 +412,20 @@ service cloud.firestore {
         && resource.data.memberIds.hasAll(request.resource.data.memberIds)
         && request.resource.data.memberIds.size() == resource.data.memberIds.size() - 1
         && !(request.auth.uid in request.resource.data.memberIds);
+    }
+
+    // ---- 群組邀請碼 -----------------------------------------------------------
+    // groupInvites/{邀請碼} -> { groupId }。只能「用邀請碼直接讀」，不能列出全部；
+    // 只有該群組的服主能新增或刪除。
+    match /groupInvites/{code} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['groupId', 'createdAt'])
+        && request.resource.data.groupId is string
+        && get(/databases/$(database)/documents/groups/$(request.resource.data.groupId)).data.ownerId == request.auth.uid;
+      allow delete: if signedIn()
+        && get(/databases/$(database)/documents/groups/$(resource.data.groupId)).data.ownerId == request.auth.uid;
     }
 
     match /groups/{groupId} {
@@ -421,7 +438,9 @@ service cloud.firestore {
         && request.resource.data.name.size() > 0
         && request.resource.data.name.size() <= 30
         && request.resource.data.description is string
-        && request.resource.data.description.size() <= 200;
+        && request.resource.data.description.size() <= 200
+        && request.resource.data.get('isPrivate', false) is bool
+        && request.resource.data.get('photoUrl', '') is string;
 
       // 身分：服主（ownerId）、管理員（adminIds）、成員、訪客（guestIds，也在 memberIds 裡）。
       // 服主可以改任何東西；管理員可以改訪客、禁畫、誰能畫畫、鎖定、移出成員，
@@ -441,7 +460,7 @@ service cloud.firestore {
         return request.auth.uid in resource.data.memberIds
           && request.auth.uid in resource.data.get('adminIds', [])
           && changedKeys().hasOnly(['guestIds', 'paintBannedIds', 'drawPolicy', 'locked', 'memberIds',
-                                    'lastMessage', 'lastMessageAt'])
+                                    'photoUrl', 'lastMessage', 'lastMessageAt'])
           // 只能移出，不能拉人進來；服主和管理員不能被移出。
           && resource.data.memberIds.hasAll(request.resource.data.memberIds)
           && request.resource.data.memberIds.hasAll(protectedIds)
@@ -463,6 +482,29 @@ service cloud.firestore {
         return signedIn()
           && request.auth.uid in g.memberIds
           && (g.ownerId == request.auth.uid || request.auth.uid in g.get('adminIds', []));
+      }
+
+      // 邀請碼本體：只有成員讀得到（成員可以把碼分享給朋友），只有服主能改。
+      match /secrets/{docId} {
+        allow read: if isMember(groupId);
+        allow create, update: if signedIn()
+          && groupData().ownerId == request.auth.uid
+          && request.resource.data.keys().hasOnly(['code'])
+          && request.resource.data.code is string
+          && request.resource.data.code.size() >= 4
+          && request.resource.data.code.size() <= 12;
+        allow delete: if signedIn() && groupData().ownerId == request.auth.uid;
+      }
+
+      // 用邀請碼加入私人群組的「通行證」：寫入時規則會檢查碼對不對，
+      // 加入群組（memberIds）時再檢查這份通行證存在。加入後就會刪掉。
+      match /joins/{uid} {
+        allow read: if signedIn() && request.auth.uid == uid;
+        allow create, update: if signedIn()
+          && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['code', 'createdAt'])
+          && request.resource.data.code == get(/databases/$(database)/documents/groups/$(groupId)/secrets/invite).data.code;
+        allow delete: if signedIn() && (request.auth.uid == uid || isManager());
       }
 
       // 文字或圖片訊息（圖片原檔在 Storage，這裡只存網址）。

@@ -439,7 +439,16 @@ ThemeData buildAppTheme(Brightness brightness) {
           : scheme.primaryContainer,
       side: BorderSide.none,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      labelStyle: TextStyle(color: colors.ink),
+      // 深色模式下「選中」的底色是近白色，文字也要換成深色，不然標籤（FilterChip）會整個變白。
+      labelStyle: TextStyle(
+        color: WidgetStateColor.resolveWith(
+          (states) =>
+              states.contains(WidgetState.selected) &&
+                  brightness == Brightness.dark
+              ? colors.onToggleSelected
+              : colors.ink,
+        ),
+      ),
       secondaryLabelStyle: TextStyle(
         color: brightness == Brightness.dark
             ? colors.onToggleSelected

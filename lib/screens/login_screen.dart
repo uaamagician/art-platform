@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/mascot.dart';
 import '../widgets/seal_logo.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -53,28 +54,23 @@ class _LoginScreenState extends State<LoginScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const SealLogo(size: 84),
+              const SealLogo(size: 112),
               const SizedBox(height: 24),
-              const Text(
+              const HualaWordmark(height: 56),
+              const SizedBox(height: 10),
+              const HualaWordmark(height: 22, chinese: false),
+              const SizedBox(height: 8),
+              Text(
                 '藝術投稿平台',
                 style: TextStyle(
-                  fontSize: 30,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 2,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'ART · PLATFORM',
-                style: TextStyle(
-                  fontSize: 12,
-                  letterSpacing: 5,
+                  fontSize: 13,
+                  letterSpacing: 4,
                   color: context.appColors.muted,
                 ),
               ),
               const SizedBox(height: 56),
               _isLoading
-                  ? const CircularProgressIndicator()
+                  ? const MascotLoading(size: 72)
                   : ElevatedButton(
                       onPressed: _handleGoogleSignIn,
                       style: ElevatedButton.styleFrom(

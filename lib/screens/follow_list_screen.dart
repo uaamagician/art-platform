@@ -7,6 +7,7 @@ import '../theme/app_theme.dart';
 import '../widgets/follow_button.dart';
 import '../widgets/user_avatar.dart';
 import 'user_profile_screen.dart';
+import '../widgets/mascot.dart';
 
 /// Followers (粉絲) or following (追蹤中) of one user.
 class FollowListScreen extends StatefulWidget {
@@ -47,7 +48,7 @@ class _FollowListScreenState extends State<FollowListScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text('讀取失敗，請確認網路連線'),
+                  const MascotNotice.sad('讀取失敗，請確認網路連線'),
                   const SizedBox(height: 12),
                   ElevatedButton(
                     onPressed: () => setState(() {
@@ -60,7 +61,7 @@ class _FollowListScreenState extends State<FollowListScreen> {
             );
           }
           if (!snapshot.hasData) {
-            return const Center(child: CircularProgressIndicator());
+            return const MascotLoading();
           }
           final rows = snapshot.data!;
           if (rows.isEmpty) {

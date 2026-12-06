@@ -17,6 +17,8 @@ import '../widgets/notification_bell_button.dart';
 import '../widgets/segment_tabs.dart';
 import 'category_posts_screen.dart';
 import 'search_results_screen.dart';
+import '../widgets/mascot.dart';
+import '../widgets/motion.dart';
 
 class ExploreScreen extends StatefulWidget {
   const ExploreScreen({super.key});
@@ -191,17 +193,15 @@ class _ExploreScreenState extends State<ExploreScreen> {
           fit: StackFit.expand,
           children: [
             Positioned.fill(child: ColoredBox(color: context.appColors.paper)),
-            Positioned(
-              top: 7,
-              left: 18,
-              child: Text(
-                'Huala',
-                style: TextStyle(
-                  color: context.appColors.ink,
-                  fontFamily: 'serif',
-                  fontSize: 38,
-                  letterSpacing: 1.4,
-                ),
+            const Positioned(
+              top: 10,
+              left: 16,
+              child: Row(
+                children: [
+                  HualaLogo(size: 38),
+                  SizedBox(width: 10),
+                  HualaWordmark(height: 26, chinese: false),
+                ],
               ),
             ),
             const Positioned(top: 0, right: 0, child: NotificationBellButton()),
@@ -233,19 +233,19 @@ class _ExploreScreenState extends State<ExploreScreen> {
                         )
                       : null,
                   filled: true,
-                  fillColor: context.appColors.card,
+                  fillColor: context.appColors.tint,
                   contentPadding: const EdgeInsets.symmetric(vertical: 10),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(24),
-                    borderSide: BorderSide(color: context.appColors.fillLine),
+                    borderSide: BorderSide.none,
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(24),
-                    borderSide: BorderSide(color: context.appColors.fillLine),
+                    borderSide: BorderSide.none,
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(24),
-                    borderSide: BorderSide(color: context.appColors.primary),
+                    borderSide: const BorderSide(color: hualaTeal, width: 1.5),
                   ),
                 ),
                 onSubmitted: _openSearch,
@@ -453,7 +453,7 @@ class _CategoryGridState extends State<_CategoryGrid> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text('讀取失敗，請確認網路連線'),
+                const MascotNotice.sad('讀取失敗，請確認網路連線'),
                 const SizedBox(height: 12),
                 ElevatedButton(
                   onPressed: () => setState(() {
@@ -466,7 +466,7 @@ class _CategoryGridState extends State<_CategoryGrid> {
           );
         }
         if (!snapshot.hasData) {
-          return const Center(child: CircularProgressIndicator());
+          return const MascotLoading();
         }
         final names = snapshot.data!;
         if (names.isEmpty) return const Center(child: Text('尚未設定分類'));

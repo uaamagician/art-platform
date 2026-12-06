@@ -4,6 +4,7 @@ import '../models/group.dart';
 import '../models/user_profile.dart';
 import '../screens/user_profile_screen.dart';
 import '../services/group_service.dart';
+import 'group_extras.dart';
 import '../services/profile_service.dart';
 import '../theme/app_theme.dart';
 import 'user_avatar.dart';
@@ -58,7 +59,10 @@ class _GroupMembersViewState extends State<GroupMembersView> {
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: context.appColors.line),
       ),
-      child: Column(
+      // 讓裡面的開關自己畫水波紋，不被外框的底色蓋住。
+      child: Material(
+        type: MaterialType.transparency,
+        child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text('白板權限', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
@@ -94,6 +98,7 @@ class _GroupMembersViewState extends State<GroupMembersView> {
               ),
             ),
         ],
+      ),
       ),
     );
   }
@@ -208,6 +213,7 @@ class _GroupMembersViewState extends State<GroupMembersView> {
             ),
             child: Text(group.description, style: const TextStyle(height: 1.5)),
           ),
+        GroupInfoCard(group: group, uid: widget.uid),
         if (_canManage) _paintSettings(group),
         Text(
           '成員 ${group.memberCount}',

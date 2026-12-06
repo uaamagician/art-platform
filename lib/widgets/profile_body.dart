@@ -12,12 +12,17 @@ import '../services/post_service.dart';
 import '../services/profile_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/level.dart';
+import 'achievement_carousel.dart';
 import 'commission_card.dart';
 import 'follow_button.dart';
 import 'post_grid.dart';
 import 'prompt_dialogs.dart';
 import 'segment_tabs.dart';
 import 'user_avatar.dart';
+import 'mascot.dart';
+import 'mascot_dialogs.dart';
+import 'motion.dart';
+import 'tutorial.dart';
 
 /// Profile header + stats + level + achievements + content tabs.
 /// Used for the signed-in user's own tab and for anyone else's page.
@@ -102,6 +107,8 @@ class ProfileBodyState extends State<ProfileBody> {
         _headerLoaded = true;
         _error = null;
       });
+      // 自己的個人頁：等級變高了就跳升級動畫。
+      if (_isMe) LevelUpWatcher.check(context, stats);
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -173,7 +180,7 @@ class ProfileBodyState extends State<ProfileBody> {
 
   @override
   Widget build(BuildContext context) {
-    if (!_headerLoaded) return const Center(child: CircularProgressIndicator());
+    if (!_headerLoaded) return const MascotLoading();
 
     final level = computeLevel(_stats);
 
@@ -193,11 +200,11 @@ class ProfileBodyState extends State<ProfileBody> {
                 style: TextStyle(color: context.appColors.muted, fontSize: 12),
               ),
             ),
-          _buildHeader(level),
+          FadeInUp(child: _buildHeader(level)),
           const SizedBox(height: 16),
-          _buildStats(),
+          FadeInUp(index: 1, child: _buildStats()),
           const SizedBox(height: 16),
-          _buildAchievements(),
+          FadeInUp(index: 2, child: _buildAchievements()),
           const SizedBox(height: 20),
           if (_tabLabels.length > 1)
             Padding(
@@ -231,8 +238,8 @@ class ProfileBodyState extends State<ProfileBody> {
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
       child: Column(
         children: [
-          UserAvatar(photoUrl: _photo, name: _name, radius: 44, ring: true),
-          const SizedBox(height: 14),
+          _buildCover(),
+          const SizedBox(height: 6),
           Text(
             _name,
             style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800),
@@ -299,42 +306,116 @@ class ProfileBodyState extends State<ProfileBody> {
     );
   }
 
-  Widget _buildMyBio() {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(18, 6, 6, 6),
-      decoration: BoxDecoration(
-        color: context.appColors.card,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: context.appColors.line),
-      ),
-      child: Row(
+  /// 個人頁最上面的品牌封面：青綠漸層、變色龍浮水印，頭像壓在底邊。
+  Widget _buildCover() {
+    final colors = context.appColors;
+    return SizedBox(
+      height: 158,
+      child: Stack(
+        clipBehavior: Clip.none,
         children: [
-          Expanded(
-            child: Text(
-              _bio.isEmpty ? '還沒有自我介紹，寫一句話讓大家認識你' : _bio,
-              style: TextStyle(
-                color: _bio.isEmpty
-                    ? context.appColors.muted
-                    : context.appColors.ink,
-                height: 1.4,
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: 108,
+            child: Container(
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(26),
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Color(0xFF6FD9DA), hualaTeal, Color(0xFF2A9B9C)],
+                ),
+              ),
+              child: Stack(
+                children: [
+                  Positioned(
+                    right: -18,
+                    top: -12,
+                    child: Opacity(
+                      opacity: 0.2,
+                      child: ColorFiltered(
+                        colorFilter: const ColorFilter.mode(
+                          Colors.white,
+                          BlendMode.srcIn,
+                        ),
+                        child: const HualaLogo(size: 150),
+                      ),
+                    ),
+                  ),
+                  const Positioned(
+                    left: 10,
+                    right: 10,
+                    bottom: 0,
+                    child: MascotWalker(size: 64),
+                  ),
+                ],
               ),
             ),
           ),
-          IconButton(
-            tooltip: '編輯自我介紹',
-            onPressed: _editBio,
-            icon: const Icon(Icons.edit_outlined),
+          Positioned(
+            top: 56,
+            left: 0,
+            right: 0,
+            child: Center(
+              child: Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: colors.paper,
+                ),
+                child: UserAvatar(
+                  photoUrl: _photo,
+                  name: _name,
+                  radius: 44,
+                  ring: true,
+                ),
+              ),
+            ),
           ),
         ],
       ),
     );
   }
 
+  Widget _buildMyBio() {
+    // 不加外框，文字直接放在畫面上，右邊一個小小的編輯鈕。
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Flexible(
+          child: Text(
+            _bio.isEmpty ? '還沒有自我介紹，寫一句話讓大家認識你' : _bio,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: _bio.isEmpty
+                  ? context.appColors.muted
+                  : context.appColors.ink,
+              height: 1.5,
+            ),
+          ),
+        ),
+        IconButton(
+          tooltip: '編輯自我介紹',
+          visualDensity: VisualDensity.compact,
+          onPressed: _editBio,
+          icon: Icon(
+            Icons.edit_outlined,
+            size: 18,
+            color: context.appColors.muted,
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildStats() {
     Widget cell(String label, int value, VoidCallback? onTap) => Expanded(
-      child: InkWell(
+      child: Pressable(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
+        scale: 0.92,
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 10),
           child: Column(
@@ -360,93 +441,28 @@ class ProfileBodyState extends State<ProfileBody> {
       ),
     );
 
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16),
-      padding: const EdgeInsets.symmetric(horizontal: 6),
-      decoration: BoxDecoration(
-        color: context.appColors.card,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: context.appColors.line),
-      ),
+    // 不加外框，三個數字中間只用細細的分隔線。
+    Widget divider() => Container(
+      width: 1,
+      height: 26,
+      color: context.appColors.line,
+    );
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24),
       child: Row(
         children: [
           cell('作品', _stats.posts, null),
+          divider(),
           cell('粉絲', _stats.followers, () => _openFollowList(true)),
+          divider(),
           cell('追蹤中', _stats.following, () => _openFollowList(false)),
         ],
       ),
     );
   }
 
-  Widget _buildAchievements() {
-    final list = achievementsFor(_stats);
-    final unlocked = list.where((a) => a.unlocked).length;
-
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 16),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: context.appColors.card,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: context.appColors.line),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            '成就  $unlocked / ${list.length}',
-            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: 12),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final width = (constraints.maxWidth - 10) / 2;
-              return Wrap(
-                spacing: 10,
-                runSpacing: 10,
-                children: [
-                  for (final a in list)
-                    Container(
-                      width: width,
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: a.unlocked
-                            ? Theme.of(context).colorScheme.primaryContainer
-                            : context.appColors.tint,
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Opacity(
-                        opacity: a.unlocked ? 1 : 0.5,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              a.title,
-                              style: const TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              a.description,
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: context.appColors.sub,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                ],
-              );
-            },
-          ),
-        ],
-      ),
-    );
-  }
+  Widget _buildAchievements() =>
+      AchievementCarousel(achievements: achievementsFor(_stats));
 
   Widget _buildTabContent() {
     switch (_tab) {
@@ -526,7 +542,7 @@ class ProfileBodyState extends State<ProfileBody> {
 
   Widget _loading() => const Padding(
     padding: EdgeInsets.symmetric(vertical: 40),
-    child: Center(child: CircularProgressIndicator()),
+    child: MascotLoading(size: 72),
   );
 
   Widget _empty(String text) => Padding(

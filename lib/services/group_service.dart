@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -20,7 +21,7 @@ class GroupService {
     final snap = await _col.orderBy('createdAt', descending: true).limit(60).get();
     return snap.docs
         .map(Group.fromDoc)
-        .where((g) => !g.isMember(uid))
+        .where((g) => !g.isMember(uid) && !g.isPrivate)
         .toList();
   }
 
@@ -31,6 +32,9 @@ class GroupService {
     required User user,
     required String name,
     required String description,
+    bool isPrivate = false,
+    Uint8List? photo,
+    String photoType = 'image/jpeg',
   }) async {
     final ref = _col.doc();
     await ref.set({
@@ -39,11 +43,124 @@ class GroupService {
       'ownerId': user.uid,
       'memberIds': [user.uid],
       'locked': false,
+      'isPrivate': isPrivate,
+      'photoUrl': '',
       'lastMessage': '',
       'createdAt': FieldValue.serverTimestamp(),
     });
+    // 頭像和邀請碼是附加的：失敗了群組還是建好了，之後可以在成員頁補上。
+    if (photo != null) {
+      try {
+        await setPhoto(ref.id, user.uid, photo, photoType);
+      } catch (_) {}
+    }
+    try {
+      await ensureInviteCode(ref.id);
+    } catch (_) {}
     return ref.id;
   }
+
+  // ---- 邀請碼（傳送碼）---------------------------------------------------------
+  // 碼本體放在 groups/{id}/secrets/invite（只有成員讀得到），
+  // 另外用 groupInvites/{碼} 讓人「輸入碼就找得到群組」，但不能列出全部。
+
+  static const _codeChars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 沒有容易看錯的 0 O 1 I
+  static final _random = Random.secure();
+
+  CollectionReference<Map<String, dynamic>> get _invites =>
+      appFirestore.collection('groupInvites');
+
+  DocumentReference<Map<String, dynamic>> _secret(String groupId) =>
+      _col.doc(groupId).collection('secrets').doc('invite');
+
+  String _randomCode() => List.generate(
+        6,
+        (_) => _codeChars[_random.nextInt(_codeChars.length)],
+      ).join();
+
+  /// 目前的邀請碼；不是成員或還沒有碼就回 null。
+  Future<String?> inviteCode(String groupId) async {
+    try {
+      final snap = await _secret(groupId).get();
+      return snap.data()?['code'] as String?;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// 取得邀請碼，沒有就產生一個（舊群組也能補）。[regenerate] 會換新碼，舊碼立刻失效。只有服主能做。
+  Future<String> ensureInviteCode(String groupId, {bool regenerate = false}) async {
+    final existing = await inviteCode(groupId);
+    if (existing != null && !regenerate) return existing;
+    for (var i = 0; i < 6; i++) {
+      final code = _randomCode();
+      if ((await _invites.doc(code).get()).exists) continue;
+      final batch = appFirestore.batch();
+      batch.set(_invites.doc(code), {
+        'groupId': groupId,
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+      batch.set(_secret(groupId), {'code': code});
+      if (existing != null) batch.delete(_invites.doc(existing));
+      await batch.commit();
+      return code;
+    }
+    throw StateError('產生邀請碼失敗');
+  }
+
+  /// 用邀請碼加入群組，回傳群組 id。找不到碼會丟 [GroupCodeNotFound]。
+  Future<String> joinByCode(String code, String uid) async {
+    final normalized = code.trim().toUpperCase();
+    if (normalized.isEmpty) throw const GroupCodeNotFound();
+    final invite = await _invites.doc(normalized).get();
+    final groupId = invite.data()?['groupId'] as String?;
+    if (!invite.exists || groupId == null) throw const GroupCodeNotFound();
+    final group = await _col.doc(groupId).get();
+    if (!group.exists) throw const GroupCodeNotFound();
+    if (Group.fromDoc(group).isMember(uid)) return groupId;
+
+    // 先交「通行證」（規則會檢查碼對不對），再加入，最後把通行證收掉。
+    final pass = _col.doc(groupId).collection('joins').doc(uid);
+    await pass.set({'code': normalized, 'createdAt': FieldValue.serverTimestamp()});
+    try {
+      await _col.doc(groupId).update({'memberIds': FieldValue.arrayUnion([uid])});
+    } finally {
+      try {
+        await pass.delete();
+      } catch (_) {}
+    }
+    return groupId;
+  }
+
+  // ---- 群組頭像、公開／私人 -----------------------------------------------------
+
+  /// 換群組頭像（服主或管理員）。圖片存在自己的資料夾 groups/{群組}/{uid}/avatar/。
+  Future<String> setPhoto(
+    String groupId,
+    String uid,
+    Uint8List bytes,
+    String contentType,
+  ) async {
+    final ext = contentType.split('/').last.replaceAll('jpeg', 'jpg');
+    final file = FirebaseStorage.instance.ref(
+      'groups/$groupId/$uid/avatar/${DateTime.now().millisecondsSinceEpoch}.$ext',
+    );
+    await file.putData(bytes, SettableMetadata(contentType: contentType));
+    final url = await file.getDownloadURL();
+    final old = (await _col.doc(groupId).get()).data()?['photoUrl'] as String?;
+    await _col.doc(groupId).update({'photoUrl': url});
+    if (old != null && old.isNotEmpty) {
+      // 舊頭像盡量刪掉；不是自己上傳的就刪不掉，沒關係。
+      try {
+        await FirebaseStorage.instance.refFromURL(old).delete();
+      } catch (_) {}
+    }
+    return url;
+  }
+
+  /// 公開／私人（服主）。私人群組不會出現在探索，只能用邀請碼加入。
+  Future<void> setPrivate(String groupId, bool value) =>
+      _col.doc(groupId).update({'isPrivate': value});
 
   Future<void> join(String groupId, String uid) =>
       _col.doc(groupId).update({'memberIds': FieldValue.arrayUnion([uid])});
@@ -109,7 +226,12 @@ class GroupService {
         }
       }
     }
-    for (final name in ['messages', 'strokes', 'layers', 'boards', 'presence', 'brushes']) {
+    // 邀請碼的對照也一起清掉。
+    try {
+      final code = await inviteCode(groupId);
+      if (code != null) await _invites.doc(code).delete();
+    } catch (_) {}
+    for (final name in ['messages', 'strokes', 'layers', 'boards', 'presence', 'brushes', 'secrets']) {
       while (true) {
         final snap = await _col.doc(groupId).collection(name).limit(400).get();
         if (snap.docs.isEmpty) break;
@@ -230,4 +352,9 @@ class GroupService {
     groups.sort((a, b) => stamp(b).compareTo(stamp(a)));
     return groups;
   }
+}
+
+/// 邀請碼不存在或群組已經不在了。
+class GroupCodeNotFound implements Exception {
+  const GroupCodeNotFound();
 }

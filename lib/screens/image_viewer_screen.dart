@@ -4,6 +4,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 
 import 'package:material_ui/material_ui.dart';
+import '../widgets/mascot.dart';
 
 class ImageViewerScreen extends StatefulWidget {
   final List<String> imageUrls;
@@ -80,7 +81,7 @@ class _ImageViewerScreenState extends State<ImageViewerScreen> {
                   imageUrl: widget.imageUrls[i],
                   fit: BoxFit.contain,
                   placeholder: (context, url) =>
-                      const Center(child: CircularProgressIndicator()),
+                      const MascotLoading(),
                 ),
               ),
             ),

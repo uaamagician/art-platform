@@ -41,6 +41,12 @@ class Group {
   final Timestamp? lastMessageAt;
   final Timestamp? createdAt;
 
+  /// 私人群組不會出現在「探索群組」，只能用邀請碼加入。
+  final bool isPrivate;
+
+  /// 群組頭像（Storage 網址），空字串就顯示名稱第一個字。
+  final String photoUrl;
+
   const Group({
     required this.id,
     required this.name,
@@ -55,6 +61,8 @@ class Group {
     required this.lastMessage,
     required this.lastMessageAt,
     required this.createdAt,
+    this.isPrivate = false,
+    this.photoUrl = '',
   });
 
   int get memberCount => memberIds.length;
@@ -115,6 +123,8 @@ class Group {
       lastMessage: data['lastMessage'] as String? ?? '',
       lastMessageAt: data['lastMessageAt'] as Timestamp?,
       createdAt: data['createdAt'] as Timestamp?,
+      isPrivate: data['isPrivate'] == true,
+      photoUrl: data['photoUrl'] as String? ?? '',
     );
   }
 }

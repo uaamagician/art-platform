@@ -20,6 +20,7 @@ import 'commission_edit_screen.dart';
 import 'image_viewer_screen.dart';
 import 'search_results_screen.dart';
 import 'user_profile_screen.dart';
+import '../widgets/mascot.dart';
 
 class CommissionDetailScreen extends StatefulWidget {
   final String commissionId;
@@ -277,10 +278,10 @@ class _CommissionDetailScreenState extends State<CommissionDetailScreen> {
         stream: _service.stream(widget.commissionId),
         builder: (context, snapshot) {
           if (snapshot.hasError) {
-            return const Center(child: Text('讀取失敗，請確認網路連線'));
+            return const Center(child: MascotNotice.sad('讀取失敗，請確認網路連線'));
           }
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
+            return const MascotLoading();
           }
           final c = snapshot.data;
           if (c == null) return const Center(child: Text('這則委託已被刪除'));

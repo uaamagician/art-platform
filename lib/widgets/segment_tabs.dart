@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_theme.dart';
+import 'motion.dart';
 
 /// Pill-shaped text tabs used for in-page switching (no swipe, so the page-level swipe keeps working).
 class SegmentTabs extends StatelessWidget {
@@ -25,63 +26,74 @@ class SegmentTabs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: backgroundColor ?? context.appColors.tint,
-        borderRadius: BorderRadius.circular(24),
-      ),
-      child: Row(
-        children: [
-          for (var i = 0; i < labels.length; i++)
-            Expanded(
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => onChanged(i),
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 180),
-                  padding: const EdgeInsets.symmetric(vertical: 9),
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: i == selected
-                        ? selectedColor ??
-                              (Theme.of(context).brightness == Brightness.dark
-                                  ? context.appColors.toggleSelected
-                                  : context.appColors.card)
-                        : Colors.transparent,
-                    borderRadius: BorderRadius.circular(20),
-                    boxShadow: i == selected
-                        ? [
-                            BoxShadow(
-                              color: context.appColors.ink.withValues(
-                                alpha: 0.08,
-                              ),
-                              blurRadius: 6,
-                              offset: const Offset(0, 2),
+    final colors = context.appColors;
+    // 舊參數（底色、選中色）是給方塊式標籤用的，這個樣式不需要，統一用主題色。
+    final on = colors.ink;
+    final off = colors.muted;
+    const accent = hualaTeal;
+    // 沒有底色方塊：選中的字加粗，底下一條發光的線會滑到被點的那一格。
+    return LayoutBuilder(
+      builder: (context, box) {
+        final slot = box.maxWidth / labels.length;
+        return Stack(
+          children: [
+            Row(
+              children: [
+                for (var i = 0; i < labels.length; i++)
+                  Expanded(
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => onChanged(i),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(0, 10, 0, 14),
+                        child: Center(
+                          child: AnimatedDefaultTextStyle(
+                            duration: const Duration(milliseconds: 220),
+                            style: TextStyle(
+                              fontSize: i == selected ? 15 : 14,
+                              fontWeight: i == selected
+                                  ? FontWeight.w800
+                                  : FontWeight.w500,
+                              color: i == selected ? on : off,
                             ),
-                          ]
-                        : null,
-                  ),
-                  child: Text(
-                    labels[i],
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: i == selected
-                          ? FontWeight.w700
-                          : FontWeight.w500,
-                      color: i == selected
-                          ? selectedTextColor ??
-                                (Theme.of(context).brightness == Brightness.dark
-                                    ? context.appColors.onToggleSelected
-                                    : context.appColors.ink)
-                          : unselectedTextColor ?? context.appColors.muted,
+                            child: Text(labels[i]),
+                          ),
+                        ),
+                      ),
                     ),
                   ),
+              ],
+            ),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 3,
+              height: 1,
+              child: ColoredBox(color: colors.line),
+            ),
+            AnimatedPositioned(
+              duration: const Duration(milliseconds: 360),
+              curve: Curves.easeOutBack,
+              left: slot * selected + slot / 2 - 14,
+              width: 28,
+              bottom: 1,
+              height: 4,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: accent,
+                  borderRadius: BorderRadius.circular(2),
+                  boxShadow: [
+                    BoxShadow(
+                      color: accent.withValues(alpha: 0.7),
+                      blurRadius: 10,
+                    ),
+                  ],
                 ),
               ),
             ),
-        ],
-      ),
+          ],
+        );
+      },
     );
   }
 }

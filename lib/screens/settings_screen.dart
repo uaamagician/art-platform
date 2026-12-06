@@ -5,6 +5,7 @@ import '../services/content_filter_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/disclaimer.dart';
 import '../widgets/content_filter_switches.dart';
+import '../widgets/mascot.dart';
 
 import 'package:image_picker/image_picker.dart';
 
@@ -216,6 +217,7 @@ class SettingsScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
         children: [
+          const HualaBrandHeader(),
           _section('內容設定'),
           const Card(child: ContentFilterSwitches()),
           _section('外觀'),

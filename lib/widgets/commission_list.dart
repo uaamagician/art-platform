@@ -15,6 +15,7 @@ import 'auth_guard.dart';
 import 'commission_budget_filter_dialog.dart';
 import 'commission_card.dart';
 import 'segment_tabs.dart';
+import 'mascot.dart';
 
 /// The 委託 area: filter, list and the publish button.
 class CommissionList extends StatefulWidget {
@@ -229,7 +230,7 @@ class _CommissionListState extends State<CommissionList> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('讀取失敗，請確認網路連線'),
+            const MascotNotice.sad('讀取失敗，請確認網路連線'),
             const SizedBox(height: 12),
             ElevatedButton(
               onPressed: () {
@@ -242,7 +243,7 @@ class _CommissionListState extends State<CommissionList> {
         ),
       );
     }
-    if (_all == null) return const Center(child: CircularProgressIndicator());
+    if (_all == null) return const MascotLoading();
 
     return ListenableBuilder(
       listenable: ContentFilterService.instance,

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/post.dart';
 import 'post_grid.dart';
+import 'mascot.dart';
 
 /// Loads a list of posts once, then shows it in a [PostGrid] with pull-to-refresh.
 class PostListLoader extends StatefulWidget {
@@ -51,7 +52,7 @@ class _PostListLoaderState extends State<PostListLoader> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text('讀取失敗，請確認網路連線'),
+            const MascotNotice.sad('讀取失敗，請確認網路連線'),
             const SizedBox(height: 12),
             ElevatedButton(
               onPressed: () {
@@ -64,7 +65,7 @@ class _PostListLoaderState extends State<PostListLoader> {
         ),
       );
     }
-    if (_posts == null) return const Center(child: CircularProgressIndicator());
+    if (_posts == null) return const MascotLoading();
     return PostGrid(
       posts: _posts!,
       onRefresh: _load,

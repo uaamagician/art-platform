@@ -6,6 +6,7 @@ import '../services/post_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/faded_cover_background.dart';
 import '../widgets/post_grid.dart';
+import '../widgets/mascot.dart';
 
 class CategoryPostsScreen extends StatefulWidget {
   final String category;
@@ -91,7 +92,7 @@ class _CategoryPostsScreenState extends State<CategoryPostsScreen> {
               );
             }
             if (!snapshot.hasData) {
-              return const Center(child: CircularProgressIndicator());
+              return const MascotLoading();
             }
 
             final data = snapshot.data!;

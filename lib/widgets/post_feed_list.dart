@@ -9,6 +9,7 @@ import '../services/content_filter_service.dart';
 import '../theme/app_theme.dart';
 import 'feed_post_card.dart';
 import 'feed_post_tile.dart';
+import 'mascot.dart';
 
 /// Single-column feed of [FeedPostCard]s with pull-to-refresh and the content filter applied.
 class PostFeedList extends StatelessWidget {
@@ -40,11 +41,10 @@ class PostFeedList extends StatelessWidget {
             controller: controller,
             physics: const AlwaysScrollableScrollPhysics(),
             children: [
-              const SizedBox(height: 160),
+              const SizedBox(height: 100),
               Center(
-                child: Text(
+                child: MascotNotice(
                   hidden > 0 ? '$hidden 件作品因內容篩選被隱藏' : emptyText,
-                  style: TextStyle(color: context.appColors.muted),
                 ),
               ),
             ],
