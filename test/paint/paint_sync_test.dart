@@ -238,4 +238,36 @@ void main() {
     a.dispose();
     b.dispose();
   });
+
+  testWidgets('圖層面板的剪裁遮罩圖示：最底層不能按，上面的圖層按了會剪裁，也會同步', (tester) async {
+    final hub = LoopbackPaintHub();
+    final a = PaintDocument(sync: hub.client('a'), width: 300, height: 200)..attach();
+    final b = PaintDocument(sync: hub.client('b'), width: 300, height: 200)..attach();
+    await tester.pumpWidget(MaterialApp(
+      theme: buildAppTheme(Brightness.light),
+      home: Scaffold(body: PaintStudio(doc: a, tools: PaintTools(), view: CanvasView())),
+    ));
+    await tester.pumpAndSettle();
+    a.addLayer();
+    await tester.pump();
+    await tester.tap(find.byTooltip('圖層'));
+    await tester.pumpAndSettle();
+
+    final clipButtons = find.widgetWithIcon(IconButton, Icons.subdirectory_arrow_right);
+    expect(clipButtons, findsNWidgets(2));
+    // 清單最上面是最上層；最後一個是最底層，不能按。
+    expect(tester.widget<IconButton>(clipButtons.last).onPressed, isNull);
+
+    await tester.tap(clipButtons.first);
+    await tester.pumpAndSettle();
+    expect(a.layers.last.clip, isTrue);
+    expect(b.layers.last.clip, isTrue, reason: '圖層設定馬上同步');
+
+    await tester.tap(find.widgetWithIcon(IconButton, Icons.subdirectory_arrow_right).first);
+    await tester.pumpAndSettle();
+    expect(a.layers.last.clip, isFalse);
+
+    a.dispose();
+    b.dispose();
+  });
 }

@@ -412,6 +412,19 @@ class _LayerRow extends StatelessWidget {
                   ],
                 ),
               ),
+              // 剪裁遮罩：只畫在下面那層有顏色的地方。最底層沒有東西可以貼，所以不能按。
+              IconButton(
+                tooltip: layer.clip ? '取消剪裁遮罩' : '剪裁遮罩（貼在下一圖層）',
+                isSelected: layer.clip,
+                onPressed: doc.layers.isNotEmpty && doc.layers.first.id == layer.id
+                    ? null
+                    : () => doc.updateLayer(layer.copyWith(clip: !layer.clip)),
+                style: IconButton.styleFrom(
+                  backgroundColor: layer.clip ? context.appColors.primary.withValues(alpha: 0.15) : null,
+                ),
+                icon: Icon(Icons.subdirectory_arrow_right, color: context.appColors.faint),
+                selectedIcon: Icon(Icons.subdirectory_arrow_right, color: context.appColors.primary),
+              ),
               IconButton(
                 tooltip: layer.visible ? '隱藏' : '顯示',
                 onPressed: () => doc.updateLayer(layer.copyWith(visible: !layer.visible)),
