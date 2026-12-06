@@ -204,9 +204,7 @@ class ProfileBodyState extends State<ProfileBody> {
               ),
             ),
           FadeInUp(child: _buildHeader(level)),
-          const SizedBox(height: 16),
-          FadeInUp(index: 1, child: _buildStats()),
-          const SizedBox(height: 16),
+          const SizedBox(height: 18),
           FadeInUp(index: 2, child: _buildAchievements()),
           const SizedBox(height: 20),
           if (_tabLabels.length > 1)
@@ -239,37 +237,44 @@ class ProfileBodyState extends State<ProfileBody> {
   Widget _buildHeader(LevelInfo level) {
     final colors = context.appColors;
     final bio = _bio;
-    // 版面：封面滿版；頭像壓在封面左下，名字和等級排在頭像右邊（讓整排橫向用滿）；
-    // 自我介紹靠左、橫跨整個寬度；追蹤按鈕在右邊。
+    // 版面（類似常見的個人頁）：封面滿版，頭像壓在左下，右邊是三個數字；
+    // 下面依序是名字（和追蹤鈕）、等級條、自我介紹。左右各留 20 的邊。
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _buildCover(),
-          const SizedBox(height: 4),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (_isMe)
-                  _buildMyBio()
-                else if (bio.isNotEmpty)
-                  Text(
-                    bio,
-                    style: TextStyle(color: colors.sub, height: 1.5),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  _name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 21,
+                    fontWeight: FontWeight.w800,
                   ),
-                if (_isMe && AuthService().currentUser?.email != null) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    AuthService().currentUser!.email!,
-                    style: TextStyle(color: colors.faint, fontSize: 12),
-                  ),
-                ],
-              ],
-            ),
+                ),
+              ),
+              if (!_isMe) FollowButton(targetUid: widget.uid),
+            ],
           ),
+          const SizedBox(height: 8),
+          SizedBox(width: 190, child: _buildLevelRow(level)),
+          const SizedBox(height: 12),
+          if (_isMe)
+            _buildMyBio()
+          else if (bio.isNotEmpty)
+            Text(bio, style: TextStyle(color: colors.sub, height: 1.5)),
+          if (_isMe && AuthService().currentUser?.email != null) ...[
+            const SizedBox(height: 4),
+            Text(
+              AuthService().currentUser!.email!,
+              style: TextStyle(color: colors.faint, fontSize: 12),
+            ),
+          ],
         ],
       ),
     );
@@ -374,13 +379,12 @@ class ProfileBodyState extends State<ProfileBody> {
   /// 個人頁最上面：青綠漸層封面（變色龍在上面散步），頭像壓在左下，右邊是名字和等級。
   Widget _buildCover() {
     final colors = context.appColors;
-    final level = computeLevel(_stats);
     const coverHeight = 112.0;
     const radius = 42.0;
     const avatarBox = (radius + 4) * 2; // 含外圈
     const overlap = 46.0;
     return SizedBox(
-      height: coverHeight - overlap + avatarBox + 4,
+      height: coverHeight - overlap + avatarBox,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
@@ -478,32 +482,10 @@ class ProfileBodyState extends State<ProfileBody> {
             ),
           ),
           Positioned(
-            left: 14 + avatarBox + 14,
-            right: 4,
-            top: coverHeight + 6,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        _name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontSize: 21,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                    if (!_isMe) FollowButton(targetUid: widget.uid),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                _buildLevelRow(level),
-              ],
-            ),
+            left: 14 + avatarBox + 8,
+            right: 0,
+            top: coverHeight + 4,
+            child: _buildStats(),
           ),
         ],
       ),
@@ -577,7 +559,7 @@ class ProfileBodyState extends State<ProfileBody> {
       color: context.appColors.line,
     );
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24),
+      padding: EdgeInsets.zero,
       child: Row(
         children: [
           cell('作品', _stats.posts, null),

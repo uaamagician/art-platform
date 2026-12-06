@@ -10,8 +10,8 @@ import 'motion.dart';
 /// Floating pill navigation bar with the raised home button sitting in a notch.
 /// Order: 探索、群組、主頁、發布、個人. Home keeps its teal highlight on every tab.
 ///
-/// 選中效果：頂端有一盞青綠色的小燈會滑到被選的項目，燈光往下灑成一道光，
-/// 圖示發光，並噴出幾顆小星光。沒有圓點或方塊蓋在文字上。
+/// 選中效果：被選的項目後面有一團青綠色的柔光（會滑過去），圖示發光，
+/// 並噴出幾顆小星光。只有主頁凸出導覽列；沒有圓點或方塊蓋在文字上。
 class AppBottomNav extends StatefulWidget {
   static const labels = ['探索', '群組', '主頁', '發布', '個人'];
   static const homeIndex = 2;
@@ -20,8 +20,8 @@ class AppBottomNav extends StatefulWidget {
   static final slotKeys = List<GlobalKey>.generate(5, (_) => GlobalKey());
 
   static const _barHeight = 68.0;
-  static const _circleSize = 54.0;
-  static const _overhang = _circleSize / 2;
+  static const _circleSize = 58.0;
+  static const _overhang = 34.0; // 只有主頁圓鈕凸出到導覽列上方
 
   final int selected;
   final ValueChanged<int> onTap;
@@ -70,6 +70,7 @@ class _AppBottomNavState extends State<AppBottomNav>
         child: SizedBox(
           height: _overhang + _barHeight,
           child: Stack(
+            clipBehavior: Clip.none,
             children: [
               Positioned(
                 top: _overhang,
@@ -139,7 +140,7 @@ class _AppBottomNavState extends State<AppBottomNav>
                                   t: _spark.value,
                                   center: Offset(
                                     slot * selected + slot / 2,
-                                    selected == homeIndex ? -8 : 24,
+                                    selected == homeIndex ? -6 : 24,
                                   ),
                                   color: hualaTeal,
                                 ),
@@ -299,7 +300,7 @@ class _AppBottomNavState extends State<AppBottomNav>
   }
 }
 
-/// 頂端的小燈和往下灑的光。
+/// 被選中項目後面的一團柔光（沒有任何東西凸出導覽列上緣）。
 class _Lamp extends StatelessWidget {
   final Color color;
 
@@ -307,42 +308,14 @@ class _Lamp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
-      alignment: Alignment.topCenter,
-      children: [
-        // 光：從燈往下漸淡的錐形。
-        Positioned.fill(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: RadialGradient(
-                center: const Alignment(0, -1),
-                radius: 0.5,
-                colors: [
-                  color.withValues(alpha: 0.30),
-                  color.withValues(alpha: 0),
-                ],
-              ),
-            ),
-          ),
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: RadialGradient(
+          center: const Alignment(0, -0.25),
+          radius: 0.55,
+          colors: [color.withValues(alpha: 0.34), color.withValues(alpha: 0)],
         ),
-        Container(
-          width: 26,
-          height: 3.5,
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: const BorderRadius.vertical(
-              bottom: Radius.circular(4),
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: color.withValues(alpha: 0.9),
-                blurRadius: 12,
-                spreadRadius: 1,
-              ),
-            ],
-          ),
-        ),
-      ],
+      ),
     );
   }
 }
@@ -398,13 +371,13 @@ class _BarPainter extends CustomPainter {
     return Path()
       ..moveTo(r, 0)
       ..lineTo(c - 44, 0)
-      ..cubicTo(c - 35, 0, c - 33, 3, c - 31.5, 9)
+      ..cubicTo(c - 35, 0, c - 33, 2, c - 31.5, 6)
       ..arcToPoint(
-        Offset(c + 31.5, 9),
+        Offset(c + 31.5, 6),
         radius: const Radius.circular(33),
         clockwise: false,
       )
-      ..cubicTo(c + 33, 3, c + 35, 0, c + 44, 0)
+      ..cubicTo(c + 33, 2, c + 35, 0, c + 44, 0)
       ..lineTo(w - r, 0)
       ..arcToPoint(Offset(w - r, h), radius: Radius.circular(r))
       ..lineTo(r, h)
