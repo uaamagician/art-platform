@@ -239,7 +239,7 @@ class _CreatorDirectoryState extends State<CreatorDirectory> {
                                   ? const LinearGradient(
                                       begin: Alignment.topLeft,
                                       end: Alignment.bottomRight,
-                                      colors: [hualaTeal, Color(0xFFF2C14E)],
+                                      colors: [Color(0xFF6FD9DA), hualaTeal],
                                     )
                                   : null,
                               color: i < 3 ? null : colors.fillLine,
