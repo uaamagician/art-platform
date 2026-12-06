@@ -18,41 +18,25 @@ class MainScreen extends StatefulWidget {
 
 class _MainScreenState extends State<MainScreen> {
   // Pages in swipe order (same left-to-right order as the bottom nav, Publish is an action).
-  // Home sits in the middle as two adjacent pages (following / recommended)
-  // so swiping left/right on the feed switches between them.
+  // Home is a single page; 追蹤中 / 推薦 are switched by tapping the tabs (no swipe),
+  // so swiping from 群組 lands straight on the feed.
   static const _explorePage = 0;
   static const _groupPage = 1;
-  static const _followingPage = 2;
-  static const _recommendedPage = 3;
-  static const _profilePage = 4;
+  static const _homePage = 2;
+  static const _profilePage = 3;
 
   static const _publishNavIndex = 3;
 
-  final _pageController = PageController(initialPage: _recommendedPage);
-  final _followingKey = GlobalKey<HomeFeedScreenState>();
-  final _recommendedKey = GlobalKey<HomeFeedScreenState>();
+  final _pageController = PageController(initialPage: _homePage);
+  final _homeKey = GlobalKey<HomeShellState>();
   final _profileBodyKey = GlobalKey<ProfileBodyState>();
 
-  int _page = _recommendedPage;
-  int _lastHomePage = _recommendedPage;
+  int _page = _homePage;
 
   late final List<Widget> _pages = [
     const _KeepAlive(child: ExploreScreen()),
     const _KeepAlive(child: GroupScreen()),
-    _KeepAlive(
-      child: HomeFeedScreen(
-        key: _followingKey,
-        mode: FeedMode.following,
-        onSwitchMode: _switchFeed,
-      ),
-    ),
-    _KeepAlive(
-      child: HomeFeedScreen(
-        key: _recommendedKey,
-        mode: FeedMode.recommended,
-        onSwitchMode: _switchFeed,
-      ),
-    ),
+    _KeepAlive(child: HomeShell(key: _homeKey)),
     _KeepAlive(child: ProfileScreen(profileBodyKey: _profileBodyKey)),
   ];
 
@@ -62,18 +46,14 @@ class _MainScreenState extends State<MainScreen> {
     super.dispose();
   }
 
-  bool get _onHome => _page == _followingPage || _page == _recommendedPage;
+  bool get _onHome => _page == _homePage;
 
   int get _navIndex => switch (_page) {
     _explorePage => 0,
     _groupPage => 1,
-    _followingPage || _recommendedPage => 2,
+    _homePage => 2,
     _ => 4,
   };
-
-  void _switchFeed(FeedMode mode) {
-    _goToPage(mode == FeedMode.following ? _followingPage : _recommendedPage);
-  }
 
   void _goToPage(int page) {
     if (!_pageController.hasClients || page == _page) return;
@@ -96,11 +76,9 @@ class _MainScreenState extends State<MainScreen> {
         _goToPage(_groupPage);
       case 2:
         if (_onHome) {
-          (_page == _followingPage ? _followingKey : _recommendedKey)
-              .currentState
-              ?.scrollToTop();
+          _homeKey.currentState?.scrollToTop();
         } else {
-          _goToPage(_lastHomePage);
+          _goToPage(_homePage);
         }
       case _publishNavIndex:
         _openPublish();
@@ -117,10 +95,8 @@ class _MainScreenState extends State<MainScreen> {
     ).push<bool>(MaterialPageRoute(builder: (context) => const UploadScreen()));
     if (published != true || !mounted) return;
 
-    _followingKey.currentState?.refresh(silent: true);
-    _recommendedKey.currentState?.refresh(silent: true);
-    _goToPage(_recommendedPage);
-    _recommendedKey.currentState?.scrollToTop();
+    _homeKey.currentState?.showRecommendedAndRefresh();
+    _goToPage(_homePage);
     ScaffoldMessenger.of(context)
         .showSnackBar(const SnackBar(content: Text('發布成功')));
   }
@@ -133,9 +109,6 @@ class _MainScreenState extends State<MainScreen> {
         onPageChanged: (page) {
           setState(() {
             _page = page;
-            if (page == _followingPage || page == _recommendedPage) {
-              _lastHomePage = page;
-            }
           });
           if (page == _profilePage) {
             WidgetsBinding.instance.addPostFrameCallback((_) {

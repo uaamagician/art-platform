@@ -80,19 +80,7 @@ class FeedPostTile extends StatelessWidget {
                       fontWeight: FontWeight.w700,
                     ),
                   ),
-                  const SizedBox(height: 2),
-                  SizedBox(
-                    height: 14,
-                    child: post.description.isEmpty
-                        ? null
-                        : Text(
-                            post.description,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: _footerStyle(context),
-                          ),
-                  ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 4),
                   Row(
                     children: [
                       FeedLikeButton(post: post, compact: true),
@@ -148,13 +136,13 @@ class FeedPostTile extends StatelessWidget {
     child: ClipRRect(
       borderRadius: BorderRadius.circular(13),
       child: AspectRatio(
-        aspectRatio: 1,
+        aspectRatio: (post.aspectRatio ?? 1).clamp(0.62, 1.5).toDouble(),
         child: ColoredBox(
           color: context.appColors.fill,
           child: CachedNetworkImage(
             imageUrl: post.imageUrl,
             width: double.infinity,
-            fit: BoxFit.contain,
+            fit: BoxFit.cover,
             placeholder: (context, url) => ColoredBox(
               color: context.appColors.tint,
               child: Center(child: CircularProgressIndicator(strokeWidth: 2)),

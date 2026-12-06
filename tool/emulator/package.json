@@ -6,7 +6,8 @@
     "sync-rules": "cp ../../firestore.rules ../../storage.rules .",
     "rules-test": "npm run sync-rules && firebase emulators:exec --config firebase.rules.json --only firestore,storage --project demo-art-platform \"node rules.test.mjs\"",
     "start": "npm run sync-rules && firebase emulators:start --config firebase.app.json --only auth,firestore,storage --project art-platform-a2f95",
-    "seed": "./reset.sh"
+    "seed": "./reset.sh",
+    "seed-extra": "node seed-extra.mjs 2>&1 | grep -v -E \"MetadataLookup|trace-warnings\""
   },
   "dependencies": {
     "@firebase/rules-unit-testing": "^6.0.0",

@@ -7,6 +7,7 @@ import '../theme/app_theme.dart';
 import 'follow_button.dart';
 import 'user_avatar.dart';
 import 'mascot.dart';
+import 'motion.dart';
 
 /// 創作者名錄: creators ranked by how many works they have published.
 class CreatorDirectory extends StatefulWidget {
@@ -86,10 +87,12 @@ class _CreatorDirectoryState extends State<CreatorDirectory> {
           : ListView.separated(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(14, 8, 14, 24),
-              itemCount: creators.length,
-              separatorBuilder: (context, index) => const SizedBox(height: 8),
+              itemCount: creators.length + 1,
+              separatorBuilder: (context, index) =>
+                  SizedBox(height: index == 0 ? 14 : 8),
               itemBuilder: (context, index) {
-                final p = creators[index];
+                if (index == 0) return _buildHot(creators);
+                final p = creators[index - 1];
                 return Material(
                   color: context.appColors.card,
                   borderRadius: BorderRadius.circular(22),
@@ -164,6 +167,139 @@ class _CreatorDirectoryState extends State<CreatorDirectory> {
                 );
               },
             ),
+    );
+  }
+
+  void _openProfile(UserProfile p) => Navigator.of(context).push(
+    MaterialPageRoute(
+      builder: (context) => UserProfileScreen(
+        uid: p.uid,
+        fallbackName: p.displayName,
+        fallbackPhoto: p.photoUrl,
+        fallbackBio: p.bio,
+      ),
+    ),
+  );
+
+  /// 熱門創作者：作品最多的前 10 位，橫向滑動，沒有外框。
+  Widget _buildHot(List<UserProfile> creators) {
+    final hot = creators.take(10).toList();
+    final colors = context.appColors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(2, 4, 2, 10),
+          child: Row(
+            children: [
+              Container(
+                width: 3,
+                height: 15,
+                decoration: BoxDecoration(
+                  color: hualaTeal,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const SizedBox(width: 8),
+              const Text(
+                '熱門創作者',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                '依作品數排名',
+                style: TextStyle(fontSize: 11, color: colors.faint),
+              ),
+            ],
+          ),
+        ),
+        SizedBox(
+          height: 112,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            clipBehavior: Clip.none,
+            itemCount: hot.length,
+            separatorBuilder: (context, index) => const SizedBox(width: 14),
+            itemBuilder: (context, i) {
+              final p = hot[i];
+              return Pressable(
+                onTap: () => _openProfile(p),
+                child: SizedBox(
+                  width: 74,
+                  child: Column(
+                    children: [
+                      Stack(
+                        clipBehavior: Clip.none,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(2.5),
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              gradient: i < 3
+                                  ? const LinearGradient(
+                                      begin: Alignment.topLeft,
+                                      end: Alignment.bottomRight,
+                                      colors: [hualaTeal, Color(0xFFF2C14E)],
+                                    )
+                                  : null,
+                              color: i < 3 ? null : colors.fillLine,
+                            ),
+                            child: UserAvatar(
+                              photoUrl: p.photoUrl,
+                              name: p.nameOrDefault,
+                              radius: 29,
+                            ),
+                          ),
+                          Positioned(
+                            right: -2,
+                            bottom: -2,
+                            child: Container(
+                              width: 22,
+                              height: 22,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: i < 3 ? hualaTeal : colors.muted,
+                                border: Border.all(
+                                  color: Theme.of(context)
+                                      .scaffoldBackgroundColor,
+                                  width: 2,
+                                ),
+                              ),
+                              child: Text(
+                                '${i + 1}',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w800,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 7),
+                      Text(
+                        p.nameOrDefault,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      Text(
+                        '${p.postCount} 件作品',
+                        style: TextStyle(fontSize: 10.5, color: colors.faint),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 

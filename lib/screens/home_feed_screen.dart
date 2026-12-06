@@ -240,3 +240,54 @@ class _MessageView extends StatelessWidget {
     );
   }
 }
+
+/// 主頁：只有一頁，上方點「追蹤中／推薦」切換（不用左右滑），兩個動態各自保留捲動位置。
+class HomeShell extends StatefulWidget {
+  const HomeShell({super.key});
+
+  @override
+  State<HomeShell> createState() => HomeShellState();
+}
+
+class HomeShellState extends State<HomeShell> {
+  final _followingKey = GlobalKey<HomeFeedScreenState>();
+  final _recommendedKey = GlobalKey<HomeFeedScreenState>();
+  FeedMode _mode = FeedMode.recommended;
+
+  HomeFeedScreenState? get _current =>
+      (_mode == FeedMode.following ? _followingKey : _recommendedKey)
+          .currentState;
+
+  void scrollToTop() => _current?.scrollToTop();
+
+  /// 發布成功後：回到推薦、重新整理並捲到最上面。
+  void showRecommendedAndRefresh() {
+    setState(() => _mode = FeedMode.recommended);
+    _followingKey.currentState?.refresh(silent: true);
+    _recommendedKey.currentState?.refresh(silent: true);
+    _recommendedKey.currentState?.scrollToTop();
+  }
+
+  void _switch(FeedMode mode) {
+    if (mode != _mode) setState(() => _mode = mode);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return IndexedStack(
+      index: _mode == FeedMode.following ? 0 : 1,
+      children: [
+        HomeFeedScreen(
+          key: _followingKey,
+          mode: FeedMode.following,
+          onSwitchMode: _switch,
+        ),
+        HomeFeedScreen(
+          key: _recommendedKey,
+          mode: FeedMode.recommended,
+          onSwitchMode: _switch,
+        ),
+      ],
+    );
+  }
+}

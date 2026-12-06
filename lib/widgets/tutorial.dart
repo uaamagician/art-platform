@@ -231,36 +231,42 @@ class _CoachTourState extends State<_CoachTour> with TickerProviderStateMixin {
               ),
             ),
           ),
+        // 不做實心按鈕：只有文字加一條青綠細線和箭頭，像書籍的翻頁提示。
         Pressable(
           onTap: _next,
-          child: Container(
-            height: 46,
-            padding: EdgeInsets.symmetric(horizontal: last || center ? 30 : 0),
-            width: last || center ? null : 46,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(23),
-              gradient: const LinearGradient(
-                colors: [Color(0xFF58D0D1), Color(0xFF2A9B9C)],
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: hualaTeal.withValues(alpha: 0.55),
-                  blurRadius: 18,
-                  spreadRadius: 1,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  decoration: const BoxDecoration(
+                    border: Border(
+                      bottom: BorderSide(color: hualaTeal, width: 1.5),
+                    ),
+                  ),
+                  child: Text(
+                    last ? '開始使用' : (center ? '出發' : '下一步'),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 3,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 6),
+                  child: Icon(
+                    Icons.east_rounded,
+                    size: 18,
+                    color: hualaTeal,
+                  ),
                 ),
               ],
             ),
-            child: last || center
-                ? Text(
-                    last ? '開始使用' : '出發',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 2,
-                    ),
-                  )
-                : const Icon(Icons.arrow_forward_rounded, color: Colors.white),
           ),
         ),
       ],
