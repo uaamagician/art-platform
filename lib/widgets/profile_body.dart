@@ -18,6 +18,9 @@ import 'follow_button.dart';
 import 'post_grid.dart';
 import 'prompt_dialogs.dart';
 import 'segment_tabs.dart';
+import '../screens/image_viewer_screen.dart';
+import '../services/avatar_service.dart';
+import 'package:image_picker/image_picker.dart' show ImageSource;
 import 'user_avatar.dart';
 import 'mascot.dart';
 import 'mascot_dialogs.dart';
@@ -234,83 +237,150 @@ class ProfileBodyState extends State<ProfileBody> {
   }
 
   Widget _buildHeader(LevelInfo level) {
+    final colors = context.appColors;
+    final bio = _bio;
+    // 版面：封面滿版；頭像壓在封面左下，名字和等級排在頭像右邊（讓整排橫向用滿）；
+    // 自我介紹靠左、橫跨整個寬度；追蹤按鈕在右邊。
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _buildCover(),
-          const SizedBox(height: 6),
-          Text(
-            _name,
-            style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: 8),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 3,
-                ),
-                decoration: BoxDecoration(
-                  color: context.appColors.vermilion,
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  'Lv.${level.level}',
-                  style: TextStyle(
-                    color: context.appColors.card,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w800,
+          const SizedBox(height: 4),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (_isMe)
+                  _buildMyBio()
+                else if (bio.isNotEmpty)
+                  Text(
+                    bio,
+                    style: TextStyle(color: colors.sub, height: 1.5),
                   ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              SizedBox(
-                width: 110,
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
-                  child: LinearProgressIndicator(
-                    value: level.progress,
-                    minHeight: 6,
-                    color: context.appColors.vermilion,
-                    backgroundColor: context.appColors.tint,
+                if (_isMe && AuthService().currentUser?.email != null) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    AuthService().currentUser!.email!,
+                    style: TextStyle(color: colors.faint, fontSize: 12),
                   ),
-                ),
-              ),
-            ],
+                ],
+              ],
+            ),
           ),
-          const SizedBox(height: 14),
-          if (_isMe)
-            _buildMyBio()
-          else if (_bio.isNotEmpty)
-            Text(
-              _bio,
-              textAlign: TextAlign.center,
-              style: TextStyle(color: context.appColors.sub, height: 1.45),
-            ),
-          if (!_isMe) ...[
-            const SizedBox(height: 14),
-            FollowButton(targetUid: widget.uid),
-          ],
-          if (_isMe && AuthService().currentUser?.email != null) ...[
-            const SizedBox(height: 10),
-            Text(
-              AuthService().currentUser!.email!,
-              style: TextStyle(color: context.appColors.muted, fontSize: 12),
-            ),
-          ],
         ],
       ),
     );
   }
 
-  /// 個人頁最上面的品牌封面：青綠漸層、變色龍浮水印，頭像壓在底邊。
+  Widget _buildLevelRow(LevelInfo level) {
+    final colors = context.appColors;
+    return Row(
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+          decoration: BoxDecoration(
+            color: colors.vermilion,
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Text(
+            'Lv.${level.level}',
+            style: TextStyle(
+              color: colors.card,
+              fontSize: 12,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: LinearProgressIndicator(
+              value: level.progress,
+              minHeight: 6,
+              color: colors.vermilion,
+              backgroundColor: colors.tint,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  // ---- 大頭貼 ----------------------------------------------------------------
+
+  void _viewAvatar() {
+    if (_photo.isEmpty) return;
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ImageViewerScreen(imageUrls: [_photo]),
+      ),
+    );
+  }
+
+  /// 右下角的相機：檢視大頭貼、從相簿選、拍照。
+  Future<void> _avatarMenu() async {
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (_photo.isNotEmpty)
+              ListTile(
+                leading: const Icon(Icons.visibility_outlined),
+                title: const Text('檢視大頭貼'),
+                onTap: () => Navigator.pop(context, 'view'),
+              ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text('從相簿選擇'),
+              onTap: () => Navigator.pop(context, 'gallery'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_camera_outlined),
+              title: const Text('拍照'),
+              onTap: () => Navigator.pop(context, 'camera'),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (choice == null || !mounted) return;
+    if (choice == 'view') {
+      _viewAvatar();
+      return;
+    }
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final url = await AvatarService.pickAndUpload(
+        choice == 'camera' ? ImageSource.camera : ImageSource.gallery,
+      );
+      if (url == null || !mounted) return;
+      messenger.showSnackBar(const SnackBar(content: Text('已更新大頭貼')));
+      await _refresh();
+    } catch (_) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('大頭貼更新失敗，請稍後再試')),
+      );
+    }
+  }
+
+  /// 個人頁最上面：青綠漸層封面（變色龍在上面散步），頭像壓在左下，右邊是名字和等級。
   Widget _buildCover() {
     final colors = context.appColors;
+    final level = computeLevel(_stats);
+    const coverHeight = 112.0;
+    const radius = 42.0;
+    const avatarBox = (radius + 4) * 2; // 含外圈
+    const overlap = 46.0;
     return SizedBox(
-      height: 158,
+      height: coverHeight - overlap + avatarBox + 4,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
@@ -318,7 +388,7 @@ class ProfileBodyState extends State<ProfileBody> {
             top: 0,
             left: 0,
             right: 0,
-            height: 108,
+            height: coverHeight,
             child: Container(
               clipBehavior: Clip.antiAlias,
               decoration: BoxDecoration(
@@ -333,7 +403,7 @@ class ProfileBodyState extends State<ProfileBody> {
                 children: [
                   Positioned(
                     right: -18,
-                    top: -12,
+                    top: -16,
                     child: Opacity(
                       opacity: 0.2,
                       child: ColorFiltered(
@@ -341,7 +411,7 @@ class ProfileBodyState extends State<ProfileBody> {
                           Colors.white,
                           BlendMode.srcIn,
                         ),
-                        child: const HualaLogo(size: 150),
+                        child: const HualaLogo(size: 160),
                       ),
                     ),
                   ),
@@ -356,23 +426,83 @@ class ProfileBodyState extends State<ProfileBody> {
             ),
           ),
           Positioned(
-            top: 56,
-            left: 0,
-            right: 0,
-            child: Center(
-              child: Container(
-                padding: const EdgeInsets.all(4),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: colors.paper,
+            left: 14,
+            top: coverHeight - overlap,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                GestureDetector(
+                  onTap: _viewAvatar,
+                  child: Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: colors.paper,
+                    ),
+                    child: UserAvatar(
+                      photoUrl: _photo,
+                      name: _name,
+                      radius: radius,
+                    ),
+                  ),
                 ),
-                child: UserAvatar(
-                  photoUrl: _photo,
-                  name: _name,
-                  radius: 44,
-                  ring: true,
+                if (_isMe)
+                  Positioned(
+                    right: 0,
+                    bottom: 2,
+                    child: Pressable(
+                      onTap: _avatarMenu,
+                      child: Container(
+                        width: 30,
+                        height: 30,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: hualaTeal,
+                          border: Border.all(color: colors.paper, width: 2.5),
+                          boxShadow: [
+                            BoxShadow(
+                              color: hualaTeal.withValues(alpha: 0.4),
+                              blurRadius: 8,
+                            ),
+                          ],
+                        ),
+                        child: const Icon(
+                          Icons.photo_camera_rounded,
+                          size: 15,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          Positioned(
+            left: 14 + avatarBox + 14,
+            right: 4,
+            top: coverHeight + 6,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        _name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 21,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    if (!_isMe) FollowButton(targetUid: widget.uid),
+                  ],
                 ),
-              ),
+                const SizedBox(height: 8),
+                _buildLevelRow(level),
+              ],
             ),
           ),
         ],
@@ -383,12 +513,11 @@ class ProfileBodyState extends State<ProfileBody> {
   Widget _buildMyBio() {
     // 不加外框，文字直接放在畫面上，右邊一個小小的編輯鈕。
     return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Flexible(
+        Expanded(
           child: Text(
             _bio.isEmpty ? '還沒有自我介紹，寫一句話讓大家認識你' : _bio,
-            textAlign: TextAlign.center,
             style: TextStyle(
               color: _bio.isEmpty
                   ? context.appColors.muted
