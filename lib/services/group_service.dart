@@ -263,7 +263,9 @@ class GroupService {
       'createdAt': FieldValue.serverTimestamp(),
     });
     batch.update(_col.doc(groupId), {
-      'lastMessage': text.length > 40 ? '${text.substring(0, 40)}…' : text,
+      'lastMessage': text.startsWith('[[st:')
+          ? '[貼圖]'
+          : (text.length > 40 ? '${text.substring(0, 40)}…' : text),
       'lastMessageAt': FieldValue.serverTimestamp(),
     });
     return batch.commit();

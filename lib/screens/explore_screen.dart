@@ -472,7 +472,7 @@ class _CategoryGridState extends State<_CategoryGrid> {
         if (names.isEmpty) return const Center(child: Text('尚未設定分類'));
 
         return GridView.builder(
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + MediaQuery.paddingOf(context).bottom),
           gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: 2,
             mainAxisSpacing: 12,

@@ -79,9 +79,29 @@ class _AchievementCarouselState extends State<AchievementCarousel> {
                   ),
                 ),
                 const Spacer(),
-                Text(
-                  '左右滑動看全部',
-                  style: TextStyle(fontSize: 11.5, color: colors.muted),
+                Pressable(
+                  onTap: () => _showAll(sorted),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          '查看全部',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: colors.auxiliary,
+                          ),
+                        ),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          size: 18,
+                          color: colors.auxiliary,
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -104,9 +124,9 @@ class _AchievementCarouselState extends State<AchievementCarousel> {
               ),
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 10),
           SizedBox(
-            height: 124,
+            height: 112,
             child: PageView.builder(
               controller: _controller,
               padEnds: false,
@@ -125,39 +145,114 @@ class _AchievementCarouselState extends State<AchievementCarousel> {
                     padding: EdgeInsets.only(left: i == 0 ? 18 : 6, right: 6),
                     child: Transform.scale(
                       scale: 0.93 + 0.07 * near,
-                      child: _card(sorted[i]),
+                      child: GestureDetector(
+                        onTap: () => _showAll(sorted),
+                        child: _card(sorted[i]),
+                      ),
                     ),
                   );
                 },
               ),
             ),
           ),
-          const SizedBox(height: 12),
           Center(child: _dots(sorted.length)),
         ],
       ),
     );
   }
 
+  void _goTo(int i) => _controller.animateToPage(
+    i,
+    duration: const Duration(milliseconds: 320),
+    curve: Curves.easeOutCubic,
+  );
+
+  /// 下面的頁點：可以直接點某一點跳過去，也可以在上面左右拖著切換。
   Widget _dots(int count) {
     final colors = context.appColors;
-    // 太多頁時只顯示目前附近的點，避免塞滿。
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (var i = 0; i < count; i++)
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 260),
-            curve: Curves.easeOutCubic,
-            margin: const EdgeInsets.symmetric(horizontal: 2),
-            width: i == _page ? 16 : 5,
-            height: 5,
-            decoration: BoxDecoration(
-              color: i == _page ? hualaTeal : colors.line,
-              borderRadius: BorderRadius.circular(3),
-            ),
-          ),
-      ],
+    const slot = 9.0; // 每個點佔的寬度（含間距）；選中的那個會拉長
+    final width = count * slot + 12;
+    int indexAt(double dx) =>
+        ((dx - 6) / slot).floor().clamp(0, count - 1).toInt();
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTapDown: (d) => _goTo(indexAt(d.localPosition.dx)),
+      onHorizontalDragUpdate: (d) {
+        final i = indexAt(d.localPosition.dx);
+        if (i != _page) _controller.jumpToPage(i);
+      },
+      child: Container(
+        height: 30,
+        width: width,
+        alignment: Alignment.center,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (var i = 0; i < count; i++)
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 260),
+                curve: Curves.easeOutCubic,
+                margin: const EdgeInsets.symmetric(horizontal: 2),
+                width: i == _page ? 14 : 5,
+                height: 5,
+                decoration: BoxDecoration(
+                  color: i == _page ? hualaTeal : colors.line,
+                  borderRadius: BorderRadius.circular(3),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// 全部成就：往上拉的清單，已解鎖在前面。
+  void _showAll(List<Achievement> sorted) {
+    final unlocked = sorted.where((a) => a.unlocked).length;
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (context) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.8,
+        minChildSize: 0.4,
+        maxChildSize: 0.95,
+        builder: (context, scroll) => ListView.separated(
+          controller: scroll,
+          padding: const EdgeInsets.fromLTRB(18, 0, 18, 28),
+          itemCount: sorted.length + 1,
+          separatorBuilder: (context, i) => const SizedBox(height: 10),
+          itemBuilder: (context, i) {
+            if (i == 0) {
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: Row(
+                  children: [
+                    const Text(
+                      '全部成就',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const Spacer(),
+                    Text(
+                      '已解鎖 $unlocked / ${sorted.length}',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: this.context.appColors.auxiliary,
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }
+            return SizedBox(height: 108, child: _card(sorted[i - 1]));
+          },
+        ),
+      ),
     );
   }
 

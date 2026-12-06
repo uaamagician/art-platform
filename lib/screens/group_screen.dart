@@ -213,7 +213,7 @@ class _GroupHomeState extends State<_GroupHome> {
           );
         }
         return ListView(
-          padding: const EdgeInsets.only(bottom: 24),
+          padding: EdgeInsets.only(bottom: 24 + MediaQuery.paddingOf(context).bottom),
           children: [
             for (final g in groups) _tile(g, onTap: () => _open(g.id)),
           ],
@@ -266,7 +266,7 @@ class _GroupHomeState extends State<_GroupHome> {
                 )
               : ListView(
                   physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.only(bottom: 24),
+                  padding: EdgeInsets.only(bottom: 24 + MediaQuery.paddingOf(context).bottom),
                   children: [
                     for (final g in groups)
                       _tile(

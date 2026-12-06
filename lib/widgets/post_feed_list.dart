@@ -50,40 +50,26 @@ class PostFeedList extends StatelessWidget {
             ],
           );
         } else if (filter.homeTwoColumn) {
-          list = LayoutBuilder(
-            builder: (context, constraints) {
-              const horizontalPadding = 6.0;
-              const crossAxisSpacing = 8.0;
-              const tileDetailsHeight = 132.0;
-              final tileWidth =
-                  (constraints.maxWidth -
-                      horizontalPadding * 2 -
-                      crossAxisSpacing) /
-                  2;
-              return GridView.builder(
-                controller: controller,
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: EdgeInsets.fromLTRB(
-                  horizontalPadding,
-                  horizontalPadding,
-                  horizontalPadding,
-                  MediaQuery.paddingOf(context).bottom + 16,
-                ),
-                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  mainAxisSpacing: 8,
-                  crossAxisSpacing: crossAxisSpacing,
-                  mainAxisExtent: tileWidth + tileDetailsHeight,
-                ),
-                itemCount: visible.length,
-                itemBuilder: (context, index) {
-                  final post = visible[index];
-                  return FeedPostTile(
-                    key: ValueKey(post.id),
-                    post: post,
-                    onTap: () => _open(context, post),
-                  );
-                },
+          // 瀑布流：每張圖依自己的比例排，兩欄交錯，畫面一次能看到更多。
+          list = MasonryGridView.count(
+            controller: controller,
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: EdgeInsets.fromLTRB(
+              6,
+              6,
+              6,
+              MediaQuery.paddingOf(context).bottom + 16,
+            ),
+            crossAxisCount: 2,
+            mainAxisSpacing: 8,
+            crossAxisSpacing: 8,
+            itemCount: visible.length,
+            itemBuilder: (context, index) {
+              final post = visible[index];
+              return FeedPostTile(
+                key: ValueKey(post.id),
+                post: post,
+                onTap: () => _open(context, post),
               );
             },
           );
@@ -91,7 +77,7 @@ class PostFeedList extends StatelessWidget {
           list = ListView.builder(
             controller: controller,
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.only(top: 6, bottom: 24),
+            padding: EdgeInsets.only(top: 6, bottom: 24 + MediaQuery.paddingOf(context).bottom),
             itemCount: visible.length,
             itemBuilder: (context, index) {
               final post = visible[index];

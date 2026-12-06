@@ -98,6 +98,7 @@ class _UploadScreenState extends State<UploadScreen> {
   bool? _isAiGenerated;
   bool _labelError = false;
   bool _showAllPresets = false;
+  List<String> _allTagNames = const [];
 
   bool _submitting = false;
   double _progress = 0;
@@ -150,7 +151,52 @@ class _UploadScreenState extends State<UploadScreen> {
     final names = snap.docs.map((d) => d.data()['name'] as String).toList()
       ..sort();
     _presetTagNames = names;
+    _loadAllTagNames();
     return names;
+  }
+
+  /// 搜尋標籤用：載入資料庫裡所有出現過的標籤（失敗就只搜媒材標籤）。
+  Future<void> _loadAllTagNames() async {
+    try {
+      final snap = await appFirestore.collection('tags').limit(500).get();
+      final names = <String>{
+        ..._presetTagNames,
+        for (final d in snap.docs)
+          if (d.data()['name'] is String) d.data()['name'] as String,
+      }.toList()..sort();
+      if (mounted) setState(() => _allTagNames = names);
+    } catch (_) {}
+  }
+
+  /// 輸入框裡打的字比對到的標籤（還沒選的），最多 10 個。
+  List<String> get _tagMatches {
+    final q = normalizeTag(_customTagController.text);
+    if (q.isEmpty) return const [];
+    final pool = _allTagNames.isNotEmpty ? _allTagNames : _presetTagNames;
+    return pool
+        .where((n) {
+          final key = normalizeTag(n);
+          return key.contains(q) &&
+              !_presetTags.contains(n) &&
+              !_customTags.contains(key);
+        })
+        .take(10)
+        .toList();
+  }
+
+  void _pickTagMatch(String name) {
+    _customTagController.clear();
+    if (_presetTagNames.contains(name)) {
+      _togglePreset(name, true);
+      return;
+    }
+    final tag = normalizeTag(name);
+    if (tag.isEmpty || _customTags.contains(tag)) return;
+    if (_tagCount >= _maxTags) {
+      _showMessage('最多只能加入 $_maxTags 個標籤');
+      return;
+    }
+    setState(() => _customTags.add(tag));
   }
 
   void _showMessage(String message) {
@@ -779,9 +825,11 @@ class _UploadScreenState extends State<UploadScreen> {
                 controller: _customTagController,
                 textInputAction: TextInputAction.done,
                 decoration: const InputDecoration(
-                  hintText: '自訂標籤，例如：光影練習',
+                  hintText: '搜尋或自訂標籤，例如：水彩',
                   isDense: true,
+                  prefixIcon: Icon(Icons.search, size: 20),
                 ),
+                onChanged: (_) => setState(() {}),
                 onSubmitted: (_) => _addCustomTag(),
               ),
             ),
@@ -792,6 +840,21 @@ class _UploadScreenState extends State<UploadScreen> {
             ),
           ],
         ),
+        if (_tagMatches.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              for (final name in _tagMatches)
+                ActionChip(
+                  avatar: const Icon(Icons.add, size: 16),
+                  label: Text('#$name'),
+                  onPressed: () => _pickTagMatch(name),
+                ),
+            ],
+          ),
+        ],
         if (_customTags.isNotEmpty) ...[
           const SizedBox(height: 8),
           Wrap(
