@@ -10,7 +10,7 @@ import 'tutorial.dart';
 ///
 /// 為了不卡：
 /// - 先把圖片和字標載進記憶體，載好才開始播；
-/// - 主頁等動畫播到一半才開始建立，不跟動畫搶效能；
+/// - 主頁等動畫整段播完才建立，動畫中不做任何重活；
 /// - 淡出只改背景色透明度，不會對整個畫面做半透明運算；
 /// - 動畫不吃觸控（IgnorePointer），不會擋到底下的畫面。
 class IntroGate extends StatefulWidget {
@@ -27,7 +27,6 @@ class IntroGate extends StatefulWidget {
 
 class _IntroGateState extends State<IntroGate>
     with SingleTickerProviderStateMixin {
-  static const _childStart = 0.42; // 動畫播到這裡才開始建立主頁
 
   late final AnimationController _controller = AnimationController(
     vsync: this,
@@ -42,11 +41,6 @@ class _IntroGateState extends State<IntroGate>
     super.initState();
     if (!_show) return;
     IntroGate._played = true;
-    _controller.addListener(() {
-      if (!_childReady && _controller.value >= _childStart && mounted) {
-        setState(() => _childReady = true);
-      }
-    });
     _controller.addStatusListener((status) {
       if (status == AnimationStatus.completed && mounted) {
         setState(() {
@@ -133,7 +127,7 @@ class _Overlay extends StatelessWidget {
     final size = MediaQuery.sizeOf(context);
 
     // 背景淡出；其他東西各自淡出，避免整個畫面一起做半透明。
-    final bg = context.appColors.paper.withValues(alpha: out);
+    final bg = context.appColors.paper;
 
     return ColoredBox(
       color: bg,
