@@ -12,6 +12,7 @@ import '../services/group_service.dart';
 import '../services/storage_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/time_utils.dart';
+import 'chat_stickers.dart';
 import 'user_avatar.dart';
 import 'mascot.dart';
 
@@ -28,10 +29,49 @@ class GroupChatView extends StatefulWidget {
 class _GroupChatViewState extends State<GroupChatView> {
   final _service = GroupService();
   final _controller = TextEditingController();
+  final _focus = FocusNode();
   bool _sending = false;
+  bool _showStickers = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // 點輸入欄叫出鍵盤時，貼圖面板就收起來。
+    _focus.addListener(() {
+      if (_focus.hasFocus && _showStickers) {
+        setState(() => _showStickers = false);
+      }
+    });
+  }
+
+  /// 把鍵盤和貼圖面板都收起來，回到只看訊息。
+  void _dismissInput() {
+    FocusManager.instance.primaryFocus?.unfocus();
+    if (_showStickers) setState(() => _showStickers = false);
+  }
+
+  void _toggleStickers() {
+    if (_showStickers) {
+      _focus.requestFocus();
+    } else {
+      FocusManager.instance.primaryFocus?.unfocus();
+      setState(() => _showStickers = true);
+    }
+  }
+
+  Future<void> _sendSticker(ChatSticker sticker) async {
+    final user = AuthService().currentUser;
+    if (user == null || _sending) return;
+    try {
+      await _service.sendMessage(widget.group.id, user, sticker.messageText);
+    } catch (_) {
+      _snack('貼圖送出失敗，請稍後再試');
+    }
+  }
 
   @override
   void dispose() {
+    _focus.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -135,40 +175,46 @@ class _GroupChatViewState extends State<GroupChatView> {
     return Column(
       children: [
         Expanded(
-          child: StreamBuilder<List<GroupMessage>>(
-            stream: _service.messagesStream(widget.group.id),
-            builder: (context, snapshot) {
-              if (snapshot.hasError) {
-                return const Center(child: MascotNotice.sad('讀取失敗，請確認網路連線'));
-              }
-              if (!snapshot.hasData) {
-                return const MascotLoading();
-              }
-              final messages = snapshot.data!;
-              if (messages.isEmpty) {
-                return Center(
-                  child: Text(
-                    '還沒有訊息，說聲哈囉吧',
-                    style: TextStyle(color: context.appColors.muted),
-                  ),
-                );
-              }
-              return ListView.builder(
-                reverse: true,
-                padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
-                itemCount: messages.length,
-                itemBuilder: (context, index) {
-                  final m = messages[index];
-                  final mine = m.userId == me;
-                  return GestureDetector(
-                    onLongPress: (mine || isOwner)
-                        ? () => _deleteMessage(m)
-                        : null,
-                    child: _Bubble(message: m, mine: mine),
+          child: GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onTap: _dismissInput,
+            child: StreamBuilder<List<GroupMessage>>(
+              stream: _service.messagesStream(widget.group.id),
+              builder: (context, snapshot) {
+                if (snapshot.hasError) {
+                  return const Center(child: MascotNotice.sad('讀取失敗，請確認網路連線'));
+                }
+                if (!snapshot.hasData) {
+                  return const MascotLoading();
+                }
+                final messages = snapshot.data!;
+                if (messages.isEmpty) {
+                  return Center(
+                    child: Text(
+                      '還沒有訊息，說聲哈囉吧',
+                      style: TextStyle(color: context.appColors.muted),
+                    ),
                   );
-                },
-              );
-            },
+                }
+                return ListView.builder(
+                  reverse: true,
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+                  itemCount: messages.length,
+                  itemBuilder: (context, index) {
+                    final m = messages[index];
+                    final mine = m.userId == me;
+                    return GestureDetector(
+                      onLongPress: (mine || isOwner)
+                          ? () => _deleteMessage(m)
+                          : null,
+                      child: _Bubble(message: m, mine: mine),
+                    );
+                  },
+                );
+              },
+            ),
           ),
         ),
         SafeArea(
@@ -186,9 +232,19 @@ class _GroupChatViewState extends State<GroupChatView> {
                   onPressed: _sending ? null : _sendImage,
                   icon: const Icon(Icons.image_outlined),
                 ),
+                IconButton(
+                  tooltip: '貼圖',
+                  onPressed: _toggleStickers,
+                  icon: Icon(
+                    _showStickers
+                        ? Icons.keyboard_alt_outlined
+                        : Icons.emoji_emotions_outlined,
+                  ),
+                ),
                 Expanded(
                   child: TextField(
                     controller: _controller,
+                    focusNode: _focus,
                     minLines: 1,
                     maxLines: 4,
                     maxLength: 1000,
@@ -216,6 +272,7 @@ class _GroupChatViewState extends State<GroupChatView> {
             ),
           ),
         ),
+        if (_showStickers) StickerPanel(onPick: _sendSticker),
       ],
     );
   }
@@ -230,25 +287,28 @@ class _Bubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final bubble = Container(
-      constraints: BoxConstraints(
-        maxWidth: MediaQuery.of(context).size.width * 0.68,
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: mine ? scheme.primaryContainer : context.appColors.card,
-        border: mine ? null : Border.all(color: context.appColors.line),
-        borderRadius: BorderRadius.only(
-          topLeft: const Radius.circular(18),
-          topRight: const Radius.circular(18),
-          bottomLeft: Radius.circular(mine ? 18 : 4),
-          bottomRight: Radius.circular(mine ? 4 : 18),
-        ),
-      ),
-      child: message.hasImage
-          ? _ImageContent(message: message)
-          : Text(message.text, style: const TextStyle(height: 1.45)),
-    );
+    final sticker = message.hasImage ? null : ChatSticker.parse(message.text);
+    final bubble = sticker != null
+        ? StickerView(sticker: sticker, size: 132)
+        : Container(
+            constraints: BoxConstraints(
+              maxWidth: MediaQuery.of(context).size.width * 0.68,
+            ),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: mine ? scheme.primaryContainer : context.appColors.card,
+              border: mine ? null : Border.all(color: context.appColors.line),
+              borderRadius: BorderRadius.only(
+                topLeft: const Radius.circular(18),
+                topRight: const Radius.circular(18),
+                bottomLeft: Radius.circular(mine ? 18 : 4),
+                bottomRight: Radius.circular(mine ? 4 : 18),
+              ),
+            ),
+            child: message.hasImage
+                ? _ImageContent(message: message)
+                : Text(message.text, style: const TextStyle(height: 1.45)),
+          );
     final time = Text(
       timeAgo(message.createdAt),
       style: TextStyle(fontSize: 11, color: context.appColors.muted),
@@ -304,9 +364,14 @@ class _ImageContent extends StatelessWidget {
     final ratio = message.imageWidth > 0 && message.imageHeight > 0
         ? message.imageWidth / message.imageHeight
         : 1.0;
-    void open() => Navigator.of(context).push(MaterialPageRoute(
-          builder: (_) => ImageViewerScreen(imageUrls: [message.imageUrl], allowDownload: true),
-        ));
+    void open() => Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ImageViewerScreen(
+          imageUrls: [message.imageUrl],
+          allowDownload: true,
+        ),
+      ),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -317,7 +382,11 @@ class _ImageContent extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.brush_outlined, size: 16, color: context.appColors.primary),
+                Icon(
+                  Icons.brush_outlined,
+                  size: 16,
+                  color: context.appColors.primary,
+                ),
                 const SizedBox(width: 4),
                 Flexible(
                   child: Text(
@@ -339,7 +408,8 @@ class _ImageContent extends StatelessWidget {
                 child: CachedNetworkImage(
                   imageUrl: message.imageUrl,
                   fit: BoxFit.cover,
-                  placeholder: (context, _) => Container(color: context.appColors.fill),
+                  placeholder: (context, _) =>
+                      Container(color: context.appColors.fill),
                 ),
               ),
             ),
