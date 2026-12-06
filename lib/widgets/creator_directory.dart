@@ -86,7 +86,7 @@ class _CreatorDirectoryState extends State<CreatorDirectory> {
             )
           : ListView.separated(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(14, 8, 14, 24),
+              padding: EdgeInsets.fromLTRB(14, 8, 14, 24 + MediaQuery.paddingOf(context).bottom),
               itemCount: creators.length + 1,
               separatorBuilder: (context, index) =>
                   SizedBox(height: index == 0 ? 14 : 8),

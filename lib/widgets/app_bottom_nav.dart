@@ -80,18 +80,7 @@ class _AppBottomNavState extends State<AppBottomNav>
                 left: 0,
                 right: 0,
                 height: _barHeight,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    boxShadow: [
-                      BoxShadow(
-                        color: hualaTeal.withValues(alpha: 0.16),
-                        blurRadius: 18,
-                        offset: const Offset(0, 6),
-                      ),
-                    ],
-                  ),
-                  child: CustomPaint(painter: _BarPainter(colors)),
-                ),
+                child: CustomPaint(painter: _BarPainter(colors)),
               ),
               Positioned(
                 top: _overhang,
@@ -391,6 +380,13 @@ class _BarPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final path = _shape(size);
+    // 陰影沿著導覽列的形狀（包含圓鈕的弧形缺口）畫，不是一個長方形。
+    canvas.drawPath(
+      path.shift(const Offset(0, 6)),
+      Paint()
+        ..color = hualaTeal.withValues(alpha: 0.18)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 9),
+    );
     canvas.drawPath(path, Paint()..color = colors.panel);
     canvas.drawPath(
       path,

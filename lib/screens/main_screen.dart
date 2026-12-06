@@ -103,18 +103,20 @@ class _MainScreenState extends State<MainScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // 導覽列放在內容上面（Stack），只有導覽列本體會佔掉下方空間；
-    // 主頁圓鈕凸出去的那一塊是透明的，後面的內容看得到、點得到。
+    // 內容鋪滿整個畫面，導覽列疊在上面：圓鈕周圍的弧形缺口和藥丸兩端都看得到後面的內容。
+    // 各頁的清單用 MediaQuery 的底部邊距（= 導覽列高度）留白，最後一項不會被蓋住。
     final safeBottom = MediaQuery.paddingOf(context).bottom;
-    final barSpace = AppBottomNav.barHeight + (safeBottom < 8 ? 8 : safeBottom);
+    final barSpace =
+        AppBottomNav.barHeight + (safeBottom < 8 ? 8 : safeBottom) + 10;
     return Scaffold(
       body: Stack(
         children: [
           Positioned.fill(
-            bottom: barSpace,
-            child: MediaQuery.removePadding(
-              context: context,
-              removeBottom: true,
+            child: MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                padding: MediaQuery.paddingOf(context)
+                    .copyWith(bottom: barSpace),
+              ),
               child: PageView(
                 controller: _pageController,
                 onPageChanged: (page) {

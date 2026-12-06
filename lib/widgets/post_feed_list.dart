@@ -77,7 +77,7 @@ class PostFeedList extends StatelessWidget {
           list = ListView.builder(
             controller: controller,
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.only(top: 6, bottom: 24),
+            padding: EdgeInsets.only(top: 6, bottom: 24 + MediaQuery.paddingOf(context).bottom),
             itemCount: visible.length,
             itemBuilder: (context, index) {
               final post = visible[index];

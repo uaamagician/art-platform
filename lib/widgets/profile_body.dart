@@ -194,7 +194,9 @@ class ProfileBodyState extends State<ProfileBody> {
       onRefresh: _refresh,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.only(bottom: 32),
+        padding: EdgeInsets.only(
+          bottom: 32 + MediaQuery.paddingOf(context).bottom,
+        ),
         children: [
           if (_error != null)
             Padding(
@@ -206,7 +208,7 @@ class ProfileBodyState extends State<ProfileBody> {
               ),
             ),
           FadeInUp(child: _buildHeader(level)),
-          const SizedBox(height: 18),
+          const SizedBox(height: 14),
           FadeInUp(index: 2, child: _buildAchievements()),
           const SizedBox(height: 20),
           if (_tabLabels.length > 1)
@@ -237,61 +239,52 @@ class ProfileBodyState extends State<ProfileBody> {
   }
 
   Widget _buildHeader(LevelInfo level) {
+    final colors = context.appColors;
     final bio = _bio;
-    // 版面（類似常見的個人頁）：封面滿版，頭像壓在左下，右邊是三個數字；
-    // 下面依序是名字（和追蹤鈕）、等級條、自我介紹。左右各留邊。
+    // 版面：全部置中。封面滿版，頭像壓在封面中央；
+    // 往下依序是名字、等級、自我介紹、三個數字，左右都留邊。
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+      padding: const EdgeInsets.fromLTRB(22, 14, 22, 0),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _buildCover(),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 18),
-            child: _buildIdentity(level, bio),
+          const SizedBox(height: 10),
+          Text(
+            _name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
           ),
-        ],
-      ),
-    );
-  }
-
-  /// 名字、等級、自我介紹：和頭像對齊，左右各多留一些邊。
-  Widget _buildIdentity(LevelInfo level, String bio) {
-    final colors = context.appColors;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(
+          const SizedBox(height: 10),
+          SizedBox(width: 170, child: _buildLevelRow(level)),
+          if (!_isMe) ...[
+            const SizedBox(height: 14),
+            FollowButton(targetUid: widget.uid),
+          ],
+          const SizedBox(height: 14),
+          if (_isMe)
+            _buildMyBio()
+          else if (bio.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
               child: Text(
-                _name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 21,
-                  fontWeight: FontWeight.w800,
-                ),
+                bio,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: colors.sub, height: 1.55),
               ),
             ),
-            if (!_isMe) FollowButton(targetUid: widget.uid),
+          if (_isMe && AuthService().currentUser?.email != null) ...[
+            const SizedBox(height: 2),
+            Text(
+              AuthService().currentUser!.email!,
+              style: TextStyle(color: colors.faint, fontSize: 12),
+            ),
           ],
-        ),
-        const SizedBox(height: 8),
-        SizedBox(width: 190, child: _buildLevelRow(level)),
-        const SizedBox(height: 12),
-        if (_isMe)
-          _buildMyBio()
-        else if (bio.isNotEmpty)
-          Text(bio, style: TextStyle(color: colors.sub, height: 1.5)),
-        if (_isMe && AuthService().currentUser?.email != null) ...[
-          const SizedBox(height: 4),
-          Text(
-            AuthService().currentUser!.email!,
-            style: TextStyle(color: colors.faint, fontSize: 12),
-          ),
+          const SizedBox(height: 16),
+          _buildStats(),
         ],
-      ],
+      ),
     );
   }
 
@@ -387,13 +380,13 @@ class ProfileBodyState extends State<ProfileBody> {
     }
   }
 
-  /// 個人頁最上面：青綠漸層封面（變色龍在上面散步），頭像壓在左下，右邊是名字和等級。
+  /// 個人頁最上面：青綠漸層封面（變色龍在上面散步），頭像壓在封面底邊中央。
   Widget _buildCover() {
     final colors = context.appColors;
-    const coverHeight = 112.0;
-    const radius = 42.0;
+    const coverHeight = 116.0;
+    const radius = 44.0;
     const avatarBox = (radius + 4) * 2; // 含外圈
-    const overlap = 46.0;
+    const overlap = 48.0;
     return SizedBox(
       height: coverHeight - overlap + avatarBox,
       child: Stack(
@@ -434,69 +427,73 @@ class ProfileBodyState extends State<ProfileBody> {
                     left: 10,
                     right: 10,
                     bottom: 0,
-                    child: MascotWalker(size: 64),
+                    child: MascotWalker(size: 60),
                   ),
                 ],
               ),
             ),
           ),
           Positioned(
-            left: 14,
             top: coverHeight - overlap,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                GestureDetector(
-                  onTap: _viewAvatar,
-                  child: Container(
-                    padding: const EdgeInsets.all(4),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: colors.paper,
-                    ),
-                    child: UserAvatar(
-                      photoUrl: _photo,
-                      name: _name,
-                      radius: radius,
-                    ),
-                  ),
-                ),
-                if (_isMe)
-                  Positioned(
-                    right: 0,
-                    bottom: 2,
-                    child: Pressable(
-                      onTap: _avatarMenu,
+            left: 0,
+            right: 0,
+            child: Center(
+              child: SizedBox(
+                width: avatarBox,
+                height: avatarBox,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    GestureDetector(
+                      onTap: _viewAvatar,
                       child: Container(
-                        width: 30,
-                        height: 30,
+                        padding: const EdgeInsets.all(4),
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: hualaTeal,
-                          border: Border.all(color: colors.paper, width: 2.5),
-                          boxShadow: [
-                            BoxShadow(
-                              color: hualaTeal.withValues(alpha: 0.4),
-                              blurRadius: 8,
-                            ),
-                          ],
+                          color: colors.paper,
                         ),
-                        child: const Icon(
-                          Icons.photo_camera_rounded,
-                          size: 15,
-                          color: Colors.white,
+                        child: UserAvatar(
+                          photoUrl: _photo,
+                          name: _name,
+                          radius: radius,
                         ),
                       ),
                     ),
-                  ),
-              ],
+                    if (_isMe)
+                      Positioned(
+                        right: 2,
+                        bottom: 4,
+                        child: Pressable(
+                          onTap: _avatarMenu,
+                          child: Container(
+                            width: 30,
+                            height: 30,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: hualaTeal,
+                              border: Border.all(
+                                color: colors.paper,
+                                width: 2.5,
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: hualaTeal.withValues(alpha: 0.4),
+                                  blurRadius: 8,
+                                ),
+                              ],
+                            ),
+                            child: const Icon(
+                              Icons.photo_camera_rounded,
+                              size: 15,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
             ),
-          ),
-          Positioned(
-            left: 14 + avatarBox + 8,
-            right: 0,
-            top: coverHeight + 4,
-            child: _buildStats(),
           ),
         ],
       ),
@@ -506,11 +503,12 @@ class ProfileBodyState extends State<ProfileBody> {
   Widget _buildMyBio() {
     // 不加外框，文字直接放在畫面上，右邊一個小小的編輯鈕。
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Expanded(
+        Flexible(
           child: Text(
             _bio.isEmpty ? '還沒有自我介紹，寫一句話讓大家認識你' : _bio,
+            textAlign: TextAlign.center,
             style: TextStyle(
               color: _bio.isEmpty
                   ? context.appColors.muted
@@ -567,7 +565,7 @@ class ProfileBodyState extends State<ProfileBody> {
     Widget divider() =>
         Container(width: 1, height: 26, color: context.appColors.line);
     return Padding(
-      padding: EdgeInsets.zero,
+      padding: const EdgeInsets.symmetric(horizontal: 8),
       child: Row(
         children: [
           cell('作品', _stats.posts, null),
