@@ -208,9 +208,9 @@ class ProfileBodyState extends State<ProfileBody> {
               ),
             ),
           FadeInUp(child: _buildHeader(level)),
-          const SizedBox(height: 14),
+          const SizedBox(height: 8),
           FadeInUp(index: 2, child: _buildAchievements()),
-          const SizedBox(height: 20),
+          const SizedBox(height: 6),
           if (_tabLabels.length > 1)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -244,11 +244,11 @@ class ProfileBodyState extends State<ProfileBody> {
     // 版面：全部置中。封面滿版，頭像壓在封面中央；
     // 往下依序是名字、等級、自我介紹、三個數字，左右都留邊。
     return Padding(
-      padding: const EdgeInsets.fromLTRB(22, 14, 22, 0),
+      padding: const EdgeInsets.fromLTRB(22, 10, 22, 0),
       child: Column(
         children: [
           _buildCover(),
-          const SizedBox(height: 10),
+          const SizedBox(height: 6),
           Text(
             _name,
             maxLines: 1,
@@ -256,13 +256,13 @@ class ProfileBodyState extends State<ProfileBody> {
             textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           SizedBox(width: 170, child: _buildLevelRow(level)),
           if (!_isMe) ...[
-            const SizedBox(height: 14),
+            const SizedBox(height: 10),
             FollowButton(targetUid: widget.uid),
           ],
-          const SizedBox(height: 14),
+          const SizedBox(height: 8),
           if (_isMe)
             _buildMyBio()
           else if (bio.isNotEmpty)
@@ -274,14 +274,7 @@ class ProfileBodyState extends State<ProfileBody> {
                 style: TextStyle(color: colors.sub, height: 1.55),
               ),
             ),
-          if (_isMe && AuthService().currentUser?.email != null) ...[
-            const SizedBox(height: 2),
-            Text(
-              AuthService().currentUser!.email!,
-              style: TextStyle(color: colors.faint, fontSize: 12),
-            ),
-          ],
-          const SizedBox(height: 16),
+          const SizedBox(height: 10),
           _buildStats(),
         ],
       ),
@@ -383,10 +376,10 @@ class ProfileBodyState extends State<ProfileBody> {
   /// 個人頁最上面：青綠漸層封面（變色龍在上面散步），頭像壓在封面底邊中央。
   Widget _buildCover() {
     final colors = context.appColors;
-    const coverHeight = 116.0;
-    const radius = 44.0;
+    const coverHeight = 100.0;
+    const radius = 40.0;
     const avatarBox = (radius + 4) * 2; // 含外圈
-    const overlap = 48.0;
+    const overlap = 44.0;
     return SizedBox(
       height: coverHeight - overlap + avatarBox,
       child: Stack(
@@ -537,7 +530,7 @@ class ProfileBodyState extends State<ProfileBody> {
         onTap: onTap,
         scale: 0.92,
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 10),
+          padding: const EdgeInsets.symmetric(vertical: 4),
           child: Column(
             children: [
               Text(

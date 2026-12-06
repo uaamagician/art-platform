@@ -124,9 +124,9 @@ class _AchievementCarouselState extends State<AchievementCarousel> {
               ),
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 10),
           SizedBox(
-            height: 124,
+            height: 112,
             child: PageView.builder(
               controller: _controller,
               padEnds: false,
@@ -155,7 +155,6 @@ class _AchievementCarouselState extends State<AchievementCarousel> {
               ),
             ),
           ),
-          const SizedBox(height: 12),
           Center(child: _dots(sorted.length)),
         ],
       ),
