@@ -457,20 +457,20 @@ ThemeData buildAppTheme(Brightness brightness) {
     ),
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: ButtonStyle(
+        // 淺色模式用實心主色，不然淡底色看起來像沒選到。
         backgroundColor: WidgetStateProperty.resolveWith((states) {
-          if (brightness == Brightness.dark &&
-              states.contains(WidgetState.selected)) {
-            return colors.toggleSelected;
-          }
-          return null;
+          if (!states.contains(WidgetState.selected)) return null;
+          return brightness == Brightness.dark
+              ? colors.toggleSelected
+              : colors.primary;
         }),
         foregroundColor: WidgetStateProperty.resolveWith((states) {
-          if (brightness == Brightness.dark) {
-            return states.contains(WidgetState.selected)
+          if (states.contains(WidgetState.selected)) {
+            return brightness == Brightness.dark
                 ? colors.onToggleSelected
-                : colors.muted;
+                : colors.onPrimary;
           }
-          return null;
+          return brightness == Brightness.dark ? colors.muted : null;
         }),
         side: brightness == Brightness.dark
             ? WidgetStateProperty.all(BorderSide.none)
