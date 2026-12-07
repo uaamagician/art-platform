@@ -154,6 +154,68 @@ class ProfileBodyState extends State<ProfileBody> {
 
   String get _bio => _profile?.bio ?? widget.fallbackBio;
 
+  Future<void> _editName() async {
+    final result = await showTextPrompt(
+      context,
+      title: '名稱',
+      initialText: _name,
+      hint: '大家會看到的名字',
+      maxLength: ProfileService.maxNameLength,
+    );
+    final user = AuthService().currentUser;
+    if (result == null || result.isEmpty || result == _name) return;
+    if (user == null || !mounted) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await _profiles.updateName(user, result);
+      messenger.showSnackBar(const SnackBar(content: Text('已更新名稱')));
+      await _refresh();
+    } catch (_) {
+      messenger.showSnackBar(const SnackBar(content: Text('儲存失敗，請稍後再試')));
+    }
+  }
+
+  /// 封面橫幅：從相簿換一張，或換回預設。
+  Future<void> _coverMenu() async {
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text('從相簿選擇橫幅'),
+              onTap: () => Navigator.pop(context, 'gallery'),
+            ),
+            if ((_profile?.coverUrl ?? '').isNotEmpty)
+              ListTile(
+                leading: const Icon(Icons.restart_alt),
+                title: const Text('恢復預設橫幅'),
+                onTap: () => Navigator.pop(context, 'reset'),
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (choice == null || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      if (choice == 'reset') {
+        await _profiles.updateCoverUrl(widget.uid, '');
+      } else if (await AvatarService.pickAndUploadCover() == null) {
+        return;
+      }
+      messenger.showSnackBar(const SnackBar(content: Text('已更新橫幅')));
+      await _refresh();
+    } catch (_) {
+      messenger.showSnackBar(const SnackBar(content: Text('橫幅更新失敗，請稍後再試')));
+    }
+  }
+
   Future<void> _editBio() async {
     final result = await showTextPrompt(
       context,
@@ -249,12 +311,35 @@ class ProfileBodyState extends State<ProfileBody> {
         children: [
           _buildCover(),
           const SizedBox(height: 6),
-          Text(
-            _name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              // 左邊留一樣寬的空位，名字才會在正中央。
+              if (_isMe) const SizedBox(width: 40),
+              Flexible(
+                child: Text(
+                  _name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              if (_isMe)
+                IconButton(
+                  tooltip: '編輯名稱',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: _editName,
+                  icon: Icon(
+                    Icons.edit_outlined,
+                    size: 18,
+                    color: colors.muted,
+                  ),
+                ),
+            ],
           ),
           const SizedBox(height: 8),
           SizedBox(width: 170, child: _buildLevelRow(level)),
@@ -380,6 +465,7 @@ class ProfileBodyState extends State<ProfileBody> {
     const radius = 40.0;
     const avatarBox = (radius + 4) * 2; // 含外圈
     const overlap = 44.0;
+    final coverUrl = _profile?.coverUrl ?? '';
     return SizedBox(
       height: coverHeight - overlap + avatarBox,
       child: Stack(
@@ -401,31 +487,61 @@ class ProfileBodyState extends State<ProfileBody> {
                 ),
               ),
               child: Stack(
+                fit: StackFit.expand,
                 children: [
-                  Positioned(
-                    right: -18,
-                    top: -16,
-                    child: Opacity(
-                      opacity: 0.2,
-                      child: ColorFiltered(
-                        colorFilter: const ColorFilter.mode(
-                          Colors.white,
-                          BlendMode.srcIn,
+                  if (coverUrl.isNotEmpty)
+                    Image.network(
+                      coverUrl,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stack) =>
+                          const SizedBox.shrink(),
+                    ),
+                  if (coverUrl.isEmpty) ...[
+                    Positioned(
+                      right: -18,
+                      top: -16,
+                      child: Opacity(
+                        opacity: 0.2,
+                        child: ColorFiltered(
+                          colorFilter: const ColorFilter.mode(
+                            Colors.white,
+                            BlendMode.srcIn,
+                          ),
+                          child: const HualaLogo(size: 160),
                         ),
-                        child: const HualaLogo(size: 160),
                       ),
                     ),
-                  ),
-                  const Positioned(
-                    left: 10,
-                    right: 10,
-                    bottom: 0,
-                    child: MascotWalker(size: 60),
-                  ),
+                    const Positioned(
+                      left: 10,
+                      right: 10,
+                      bottom: 0,
+                      child: MascotWalker(size: 60),
+                    ),
+                  ],
                 ],
               ),
             ),
           ),
+          if (_isMe)
+            Positioned(
+              top: 8,
+              right: 8,
+              child: Pressable(
+                onTap: _coverMenu,
+                child: Container(
+                  padding: const EdgeInsets.all(7),
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.black45,
+                  ),
+                  child: const Icon(
+                    Icons.photo_camera_rounded,
+                    size: 16,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+            ),
           Positioned(
             top: coverHeight - overlap,
             left: 0,

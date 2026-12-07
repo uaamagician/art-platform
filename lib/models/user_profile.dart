@@ -6,6 +6,7 @@ class UserProfile {
   final String displayName;
   final String photoUrl;
   final String bio;
+  final String coverUrl;
   final int postCount;
   final int commentCount;
   final int likedCount;
@@ -18,6 +19,7 @@ class UserProfile {
     required this.postCount,
     required this.commentCount,
     required this.likedCount,
+    this.coverUrl = '',
   });
 
   factory UserProfile.fromDoc(DocumentSnapshot doc) {
@@ -27,6 +29,7 @@ class UserProfile {
       displayName: data['displayName'] as String? ?? '',
       photoUrl: data['photoUrl'] as String? ?? '',
       bio: data['bio'] as String? ?? '',
+      coverUrl: data['coverUrl'] as String? ?? '',
       postCount: (data['postCount'] as num?)?.toInt() ?? 0,
       commentCount: (data['commentCount'] as num?)?.toInt() ?? 0,
       likedCount: (data['likedCount'] as num?)?.toInt() ?? 0,

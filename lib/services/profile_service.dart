@@ -8,6 +8,7 @@ import 'firestore_service.dart';
 
 class ProfileService {
   static const maxBioLength = 40;
+  static const maxNameLength = 20;
   static final _ensured = <String>{};
 
   CollectionReference<Map<String, dynamic>> get _profiles =>
@@ -125,13 +126,32 @@ class ProfileService {
     await _profiles.doc(uid).set({
       'photoUrl': photoUrl,
     }, SetOptions(merge: true));
+    await _updateOwnPosts(uid, {'userPhotoUrl': photoUrl});
   }
+
+  /// 改名：帳號（留言、聊天室用的是這個）、公開資料、自己舊作品上的名字一起換。
+  Future<void> updateName(User user, String name) async {
+    await user.updateDisplayName(name);
+    await user.reload();
+    await _profiles.doc(user.uid).set({
+      'displayName': name,
+    }, SetOptions(merge: true));
+    await _updateOwnPosts(user.uid, {'userName': name});
+  }
+
+  /// 空字串代表換回預設封面。
+  Future<void> updateCoverUrl(String uid, String coverUrl) => _profiles
+      .doc(uid)
+      .set({'coverUrl': coverUrl}, SetOptions(merge: true));
 
   /// Saves the bio and refreshes the copy stored on the user's own posts
   /// (posts keep a denormalized userBio so the feed needs no extra reads).
   Future<void> updateBio(String uid, String bio) async {
     await _profiles.doc(uid).set({'bio': bio}, SetOptions(merge: true));
+    await _updateOwnPosts(uid, {'userBio': bio});
+  }
 
+  Future<void> _updateOwnPosts(String uid, Map<String, Object> changes) async {
     final posts = await appFirestore
         .collection('posts')
         .where('userId', isEqualTo: uid)
@@ -139,7 +159,7 @@ class ProfileService {
     for (var i = 0; i < posts.docs.length; i += 400) {
       final batch = appFirestore.batch();
       for (final doc in posts.docs.skip(i).take(400)) {
-        batch.update(doc.reference, {'userBio': bio});
+        batch.update(doc.reference, changes);
       }
       await batch.commit();
     }
